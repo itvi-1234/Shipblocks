@@ -13,7 +13,7 @@ export const STORE_KEY = 'flowshelf-builder-v1';
 // A saved graph that could not be read in full is copied here before anything replaces it.
 export const BACKUP_KEY = STORE_KEY + '-backup';
 export const NODE_W = 208, NODE_H = 92, GRID = 8;
-export const MIN_ZOOM = 0.4, MAX_ZOOM = 1.25;
+export const MIN_ZOOM = 0.4, MAX_ZOOM = 2;
 // The dots stick out PORT_OUT px above and below a block. Between two blocks, one under the
 // other, leave room for both dots and a bit of line.
 const PORT_OUT = 7, MIN_GAP = 2 * PORT_OUT + GRID;

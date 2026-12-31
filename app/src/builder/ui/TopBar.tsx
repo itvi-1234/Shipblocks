@@ -124,6 +124,7 @@ export function TopBar({ onRepo, narrow }: { onRepo: () => void; narrow: boolean
               <li>Blocks in one chain make one job. Where lines split or meet, a new job starts. The colour shows the job.</li>
               <li>Play shows what GitHub does with your file and why. Pick what happens beside it, such as a push or a pull request. Nothing really runs.</li>
               <li>Drag the empty canvas to move it. Ctrl and the mouse wheel zoom.</li>
+              <li>Double-click a point to zoom in on it. Double-click again to go back.</li>
             </ul>
           )}
         </Popup>

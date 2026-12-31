@@ -181,6 +181,8 @@
    here, so a ring would say nothing. */
 :where(.bld__canvas):focus-visible { outline: 0; }
 .bld__world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+/* A double click moves the view smoothly. */
+@media (prefers-reduced-motion: no-preference) { .bld__canvas.is-zooming > .bld__world { transition: transform .2s ease-out; } }
 .bld__edges { position: absolute; left: 0; top: 0; width: 10px; height: 10px; max-width: none; overflow: visible; pointer-events: none; }
 .bld__nodes { position: absolute; left: 0; top: 0; }
 .bld__zoom { display: flex; align-items: center; gap: 2px; margin-left: auto; }

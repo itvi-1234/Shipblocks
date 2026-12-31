@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { BLOCKS, canConnect, known, manualBy } from '../core/builder.ts';
-import type { Edge } from '../core/types.ts';
+import type { Edge, Graph } from '../core/types.ts';
 import { GRID, NODE_H, NODE_W, clampZoom, snap } from './store.ts';
+import type { View } from './contract.ts';
 import { useActions, useBuilder, useStore } from './useBuilder.ts';
 import { Edges, edgePath } from './Edges.tsx';
 import { LineMenu } from './LineMenu.tsx';
@@ -26,6 +27,9 @@ interface Link { from: string; waiting: boolean }
 function idAt(x: number, y: number): string | null {
   return document.elementFromPoint(x, y)?.closest('.bnode')?.getAttribute('data-id') ?? null;
 }
+
+// The zoom of a double click, and how long the move to it takes.
+const CLOSE_UP = 1.5, ZOOM_MS = 220;
 
 // card: the settings open as a card at the right, not as a sheet at the bottom.
 export function Canvas({ card }: { card: boolean }) {
@@ -154,6 +158,37 @@ export function Canvas({ card }: { card: boolean }) {
     }
     setMenu({ edge, ...at });
   }, [store, endLink]);
+
+  // ---------- double click ----------
+  // The last two presses: the view before each, or null when it was on something with a click of its own.
+  const presses = useRef<(View | null)[]>([]);
+  // Where the view goes back to. Only for the same blocks: after a change it shows them all.
+  const back = useRef<{ view: View; graph: Graph } | null>(null);
+  const [zooming, setZooming] = useState(0);
+  useEffect(() => {
+    if (!zooming) return;
+    const t = setTimeout(() => setZooming(0), ZOOM_MS);
+    return () => clearTimeout(t);
+  }, [zooming]);
+  function press(e: ReactPointerEvent<HTMLDivElement>): void {
+    const own = e.button !== 0 || link || !(e.target instanceof Element) || e.target.closest('.bnode__x, .bport, .bedge');
+    presses.current = [...presses.current.slice(-1), own ? null : store.getState().view];
+  }
+  function doubleClick(e: React.MouseEvent<HTMLDivElement>): void {
+    const [first, second] = presses.current, v = store.getState().view;
+    if (!first || !second) return;
+    presses.current = [];
+    setZooming((n) => n + 1);
+    if (v.zoom > CLOSE_UP - 0.01) {
+      if (back.current?.graph === store.getState().graph) actions.setView(back.current.view); else actions.fit();
+      back.current = null;
+      return;
+    }
+    back.current = { view: first, graph: store.getState().graph };
+    // The point under the mouse goes to the middle.
+    const p = worldPoint(e.clientX, e.clientY), el = canvas.current!;
+    actions.setView({ zoom: CLOSE_UP, x: el.clientWidth / 2 - p.x * CLOSE_UP, y: el.clientHeight / 2 - p.y * CLOSE_UP });
+  }
 
   // ---------- pointer ----------
   function worldPoint(x: number, y: number): Point {
@@ -306,7 +341,8 @@ export function Canvas({ card }: { card: boolean }) {
   const byHand = useMemo(() => !!manualBy(graph), [graph]);
   return (
     <>
-      <div className={'bld__canvas' + (panning ? ' is-panning' : '')} data-canvas="" tabIndex={-1} ref={canvas}
+      <div className={'bld__canvas' + (panning ? ' is-panning' : '') + (zooming ? ' is-zooming' : '')} data-canvas="" tabIndex={-1} ref={canvas}
+        onPointerDownCapture={press} onDoubleClick={doubleClick}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onKeyDown={keyDown}
         // The browser scrolls to a block off screen when Tab reaches it. Move the view instead.
         onScroll={(e) => { e.currentTarget.scrollTop = 0; e.currentTarget.scrollLeft = 0; }}
