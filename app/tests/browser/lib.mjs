@@ -76,7 +76,8 @@ export async function launch({ width = 1400, height = 1000, profile = 'prof-' + 
       for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (await api.eval(`!!(${expr})`)) return;
       throw new Error('waited too long for ' + what);
     },
-    async shot(name) { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(DIR + '/' + name + '.png', Buffer.from(r.data, 'base64')); },
+    // Only with SHOTS=1, or when a test stops.
+    async shot(name, always = false) { if (!always && !process.env.SHOTS) return; const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(DIR + '/' + name + '.png', Buffer.from(r.data, 'base64')); },
     async close() { try { ws.close(); } catch (e) {} proc.kill('SIGKILL'); }
   };
   return api;
@@ -136,7 +137,7 @@ export async function pageTest(name, path, fn, { fake, quiet, ...size } = {}) {
     ok(!errs.length, 'no console errors ' + errs.join(' | '));
   } catch (e) {
     ok(false, 'stopped: ' + (e?.stack || e));
-    if (p) await p.shot(name + '-stopped').catch(() => {});
+    if (p) await p.shot(name + '-stopped', true).catch(() => {});
   } finally {
     if (p) await p.close();
     await sleep(100);
