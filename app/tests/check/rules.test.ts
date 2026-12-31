@@ -411,3 +411,9 @@ test('big and strange text stays fast', () => {
     if (ms > 600) console.log(name, Math.round(ms) + ' ms');
   }
 });
+
+test('wrong spaces are not called a second colon', () => {
+  const said = (text: string): string => check(text).findings.find((f) => f.rule === 'broken')!.why;
+  assert.match(said('on: push\njobs:\n  test:\n  runs-on: ubuntu-latest\n    steps:\n      - run: ls\n'), /line below has more spaces/);
+  assert.match(said('on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Say: hello\n        run: ls\n'), /second ": "/);
+});
