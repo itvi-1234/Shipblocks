@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { readFileSync } from 'node:fs';
 import { REPO_DIR, sitePlugin } from './scripts/site-plugin.ts';
+import { labVersions } from './scripts/lab-versions.ts';
 
 // BASE_PATH is the sub-path the site is served from, for example /Shipblocks/ on GitHub Pages.
 function basePath(): string {
@@ -42,7 +43,7 @@ export default defineConfig({
   },
   // Each page is its own HTML file: unknown paths get a 404, not the home page.
   appType: 'mpa',
-  plugins: [react(), tailwindcss(), sitePlugin()],
+  plugins: [react(), tailwindcss(), sitePlugin(), labVersions()],
   // The app reads the guide files in ../guides, outside this folder.
   // The browser tests write pictures and Chrome profiles there, and each one would reload the page.
   server: { fs: { allow: [REPO_DIR] }, watch: { ignored: ['**/tests/browser/**'] } },
