@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { BLOCKS, known } from '../core/builder.ts';
 import type { Level, Problem } from '../core/types.ts';
+import { editKey } from './edits.ts';
 import { Glyph } from './Fields.tsx';
 import { useActions, useBuilder } from './useBuilder.ts';
 
@@ -12,6 +13,9 @@ export function ProblemsBar() {
   const actions = useActions();
   const n = useBuilder((s) => s.result.files.filter((f) => !f.into).length);
   const list = useBuilder((s) => s.result.problems), nodes = useBuilder((s) => s.graph.nodes);
+  // A file changed by hand has a problem of its own: the files panel says which.
+  const byHand = useBuilder((s) => s.result.files.some((f) => { const k = editKey(f), c = s.checks[k]; return !!c?.problems.length && c.text === s.edits[k]?.text; }));
+  const own = useBuilder((s) => !!s.edits.main);
   const [open, setOpen] = useState(false);
   const id = useId();
   const box = useRef<HTMLElement>(null), head = useRef<HTMLButtonElement>(null);
@@ -36,11 +40,12 @@ export function ProblemsBar() {
     return () => document.removeEventListener('pointerdown', away, true);
   }, [open]);
 
-  const text = errors ? errors + (errors > 1 ? ' things to fix' : ' thing to fix') + ' before you use this file'
-    : warns ? warns + (warns > 1 ? ' things' : ' thing') + ' to check before you use this file'
+  const text = errors ? errors + (errors > 1 ? ' things to fix' : ' thing to fix') + (own ? ' in the blocks' : ' before you use this file')
+    : byHand ? 'Fix the file you changed by hand'
+    : warns ? warns + (warns > 1 ? ' things' : ' thing') + ' to check ' + (own ? 'in the blocks' : 'before you use this file')
       : n > 1 ? 'The ' + n + ' files are ready to copy' : 'The file is ready to copy';
   const more = !errors && !warns && notes ? notes + (notes > 1 ? ' notes' : ' note') : '';
-  const state = errors ? 'is-error' : warns ? 'is-warn' : 'is-ok';
+  const state = errors || byHand ? 'is-error' : warns ? 'is-warn' : 'is-ok';
   if (!list.length) return <section className="p-bar" aria-label="Problems" data-problems><p className={'p-head ' + state}>{text}</p></section>;
   return (
     <section className="p-bar" aria-label="Problems" data-problems ref={box}

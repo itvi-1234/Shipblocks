@@ -40,7 +40,7 @@ await builderTest('more-blocks', async (p, ok) => {
   ok(/settings of Start/.test(await p.text('[data-setting]')), 'and says where a setting is');
   await p.key('Escape', 'Escape', 27);
 
-  await p.press('Templates'); await p.clickSel('[data-template="test"]'); await sleep(150); await p.press('Load'); await sleep(300);
+  await p.press('Workflows'); await p.clickSel('[data-template="test"]'); await sleep(150); await p.press('Load'); await sleep(300);
   const number = await p.eval(`(()=>{const l=[...document.querySelectorAll('.y-line')].map((e)=>[e.textContent.length, e.getBoundingClientRect().height]).filter(([n])=>n<20).map(([,h])=>h); return Math.max(...l)})()`);
   console.log('height of a short line in the file of the template: ' + number);
   const test = await p.eval(`[...document.querySelectorAll('.bnode')].at(-1).dataset.id`);

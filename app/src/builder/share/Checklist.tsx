@@ -5,7 +5,7 @@ import { PUBLISH } from '../core/builder.ts';
 import { useBeforeCopy } from '../ui/before-copy.tsx';
 import type { BeforeCopy } from '../ui/before-copy.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { useBuilder } from '../ui/useBuilder.ts';
+import { useBuilder, useFiles } from '../ui/useBuilder.ts';
 import { makeChecklist, readTicks, saveTicks } from './checklist.ts';
 import type { CheckItem, TickStorage } from './checklist.ts';
 import { Copy, RepoField, useRepoName } from './parts.tsx';
@@ -14,7 +14,7 @@ import '../../styles/share.css';
 function storage(): TickStorage | null { try { return window.localStorage; } catch { return null; } }
 
 export function Checklist({ onClose }: { onClose: () => void }) {
-  const graph = useBuilder((s) => s.graph), result = useBuilder((s) => s.result), saved = useRepoName();
+  const graph = useBuilder((s) => s.graph), result = useFiles(), saved = useRepoName();
   const [bad, setBad] = useState(false), name = bad ? '' : saved;
   const box = useRef<HTMLDialogElement>(null), id = useId(), before = useBeforeCopy();
   const { items, notes } = useMemo(() => makeChecklist(graph, result, parseRepo(name), PUBLISH), [graph, result, name]);

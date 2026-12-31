@@ -181,6 +181,8 @@
    here, so a ring would say nothing. */
 :where(.bld__canvas):focus-visible { outline: 0; }
 .bld__world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+/* A double click moves the view smoothly. */
+@media (prefers-reduced-motion: no-preference) { .bld__canvas.is-zooming > .bld__world { transition: transform .2s ease-out; } }
 .bld__edges { position: absolute; left: 0; top: 0; width: 10px; height: 10px; max-width: none; overflow: visible; pointer-events: none; }
 .bld__nodes { position: absolute; left: 0; top: 0; }
 .bld__zoom { display: flex; align-items: center; gap: 2px; margin-left: auto; }
@@ -194,6 +196,14 @@
 .bedge__hit:focus-visible { stroke: color-mix(in srgb, var(--focus) 30%, transparent); }
 .bedge__temp { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; }
 
+/* The user's workflows. */
+.bflows__new { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 2px; }
+.bflows__new .bbtn { justify-content: center; }
+.bflows { padding-top: 10px; }
+.bflows li { display: flex; align-items: center; gap: 4px; }
+.bflows .bpop__item { flex: 1; min-width: 0; }
+.bflows .bpop__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bflows__now { display: grid; min-width: 0; padding: 8px 10px; }
 .bmenu { position: fixed; z-index: 50; min-width: 140px; padding: 4px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 30px -12px rgb(0 0 0 / .5); }
 .bmenu__item { display: block; width: 100%; padding: 7px 10px; text-align: left; font: 500 13px/1.3 var(--font-sans); color: var(--error); border-radius: 6px; cursor: pointer; }
 .bmenu__item:hover, .bmenu__item:focus { background: var(--tint-error); outline: 0; }

@@ -25,6 +25,7 @@ const PATHS: Record<string, string> = {
   undo: 'M6 3 3 6l3 3M3.2 6H9.5a3.5 3.5 0 0 1 0 7H6',
   redo: 'M10 3l3 3-3 3M12.8 6H6.5a3.5 3.5 0 0 0 0 7H10',
   help: 'M14.2 8A6.2 6.2 0 1 1 1.8 8a6.2 6.2 0 0 1 12.4 0zM6.3 6.5a1.75 1.75 0 1 1 2.5 1.6c-.5.2-.8.6-.8 1.1M8 11.2v.1',
+  files: 'M5.5 2.5h5l3 3v6h-8zM10.5 2.5v3h3M10.5 11.5v2h-8v-8h3',
   ...MORE_PATHS,
 };
 const LETTERS: Record<string, string> = { node: 'JS', python: 'Py', java: 'Jv', go: 'Go' };

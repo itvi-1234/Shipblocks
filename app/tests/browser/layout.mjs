@@ -14,7 +14,7 @@ await builderTest('layout', async (p, ok) => {
       return all.filter(([,r],i)=>r.left<0||r.right>innerWidth+.5||all.some(([,q],k)=>k>i&&r.left<q.right-1&&q.left<r.right-1&&r.top<q.bottom-1&&q.top<r.bottom-1)).map(([e])=>e.textContent||e.ariaLabel).join(', ')})()`);
     const h = (await p.r('.btop')).h;
     ok(!bad && h <= (w >= 900 ? 50 : 96) && await p.shown('[data-popup="share"]'), w + ': the top bar fits, ' + Math.round(h) + 'px high ' + bad);
-    ok(await p.shown('.btop__repo') === w >= 560, w + ': From a repo is ' + (w >= 560 ? 'a button' : 'in the Templates menu'));
+    ok(await p.shown('.btop__repo') === w >= 560, w + ': From a repo is ' + (w >= 560 ? 'a button' : 'in the Workflows menu'));
   }
   for (const w of [1100, 1000, 900]) {
     await size(w, 700); await p.press('Play'); await sleep(200);
@@ -45,7 +45,7 @@ await builderTest('layout', async (p, ok) => {
     ok(await p.eval(`(()=>{const e=document.querySelector('.bpal__scroll'),w=[...e.querySelectorAll('.bpal__item.is-blocked')].filter((b)=>!/Not possible: Use one /.test(b.getAttribute('aria-label'))).map((b)=>b.querySelector('.bpal__why'));return e.scrollHeight<=e.clientHeight&&e.scrollWidth<=e.clientWidth&&w.length>0&&w.every((x)=>x&&x.textContent&&x.scrollWidth<=x.clientWidth)})()`), '768 high: with ' + id + ' selected each blocked block says why, and the list still fits');
   }
   ok(await p.eval(`(()=>{const w=[...document.querySelectorAll('.bpal__item[data-type$="Publish"]')];return w.length>1&&w.every((b)=>b.matches('.is-blocked')&&!b.querySelector('.bpal__why')&&/Not possible: Use one /.test(b.getAttribute('aria-label')))})()`), 'with a publish block on the canvas the others are dim, without the same line under each');
-  await p.press('Templates');
+  await p.press('Workflows');
   ok(await p.eval(`(()=>{const e=document.querySelector('.bpop__box');return e.scrollHeight<=e.clientHeight&&e.getBoundingClientRect().bottom<=innerHeight})()`), '768 high: the Templates menu needs no scroll');
   ok(await p.count('.bpop__group') === 3 && await p.count('[data-template]') === 8 && !(await p.shown('[data-open-repo="menu"]')), 'the templates are in groups');
   await p.key(...K.Escape);

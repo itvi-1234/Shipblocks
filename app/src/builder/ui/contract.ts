@@ -1,6 +1,7 @@
 // The shapes the parts of the builder page share. Types only: nothing here runs.
 import type { CompileResult, Edge, Graph, Pin, Span } from '../core/types.ts';
 import type { EventId } from '../play/events.ts';
+import type { EditCheck, Edits, EditProblem } from './edits.ts';
 
 export type Selection = { node: string } | { edge: Edge } | null;
 export interface View { x: number; y: number; zoom: number }
@@ -25,8 +26,12 @@ export interface Ask { text: string; ok: string; onOk: () => void }
 
 export interface BuilderState {
   graph: Graph;
-  // compile(graph), made again after every change of the graph.
+  // compile(graph), made again after every change of the graph. useFiles() has the user's own
+  // changes of the files in it.
   result: CompileResult;
+  // The files changed by hand, by editKey(), and what was found in them.
+  edits: Edits;
+  checks: Readonly<Record<string, EditCheck>>;
   sel: Selection;
   // Are the settings of the selected block open? Another selection closes them.
   card: boolean;
@@ -67,10 +72,17 @@ export interface BuilderActions {
   // Moves the canvas so a block can be seen. It does not select it.
   reveal(id: string): void;
   setFile(path: string): void;
+  // Keeps the user's own text of a file, or goes back to the text of the blocks.
+  editFile(key: string, text: string): void;
+  dropEdit(key: string): void;
+  setCheck(key: string, text: string, problems: EditProblem[]): void;
   loadTemplate(key: string): void;
   // Replaces all blocks with a graph made elsewhere (a repo, a pasted file, a share link).
   // The caller asks the user first. text: what the toast says.
   loadGraph(graph: Graph, text: string): void;
+  // Replaces all blocks with the ones made from the user's own workflow. The text stays as it is.
+  // lost: how many parts of it are not in the blocks.
+  showFile(text: string, graph: Graph, lost: number): void;
   clear(): void;
   tidy(): void;
   // One step back or forward over blocks, lines, places, settings and whole new graphs.

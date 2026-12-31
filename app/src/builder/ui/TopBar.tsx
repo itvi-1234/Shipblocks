@@ -21,6 +21,36 @@ export function UndoButtons() {
   );
 }
 
+// The top of the Workflows menu: a new one, a pasted one, or one from before.
+function MyFlows({ close }: { close: () => void }) {
+  const store = useStore(), actions = useActions(), [now, ...rest] = store.flows();
+  return (
+    <>
+      <div className="bflows__new">
+        <button className="bbtn" type="button" data-flow-new="" title="An empty page. The open workflow is kept." onClick={() => { close(); store.newFlow(); }}><Icon name="files" />New workflow</button>
+        <button className="bbtn" type="button" data-flow-paste="" title="See a workflow file you have as blocks. The open workflow is kept." onClick={() => { close(); store.newFlow(true); }}><Icon name="copy" />Paste a file</button>
+      </div>
+      {rest.length ? (
+        <section className="bpop__group bflows" aria-label="My workflows">
+          <h2 className="bpal__title">My workflows</h2>
+          <ul className="bpop__list">
+            <li><span className="bflows__now" aria-current="true"><b className="bpop__name">{now!.name}</b><span className="bpop__desc">Open now</span></span></li>
+            {rest.map((f) => (
+              <li key={f.id}>
+                <button className="bpop__item" type="button" data-flow={f.id} onClick={() => { close(); store.openFlow(f.id); }}>
+                  <span className="bpop__name">{f.name}</span><span className="bpop__desc">{f.blocks === 1 ? '1 block' : f.blocks + ' blocks'}</span>
+                </button>
+                <button className="bbtn bbtn--icon" type="button" data-flow-delete="" aria-label={'Delete ' + f.name} title="Delete"
+                  onClick={() => { close(); actions.ask({ text: 'Delete ' + f.name + '? You cannot undo this.', ok: 'Delete', onOk: () => { store.deleteFlow(f.id); actions.toast('Deleted ' + f.name + '.'); } }); }}><Icon name="close" /></button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
 export function TopBar({ onRepo, narrow }: { onRepo: () => void; narrow: boolean }) {
   const store = useStore(), actions = useActions(), saved = useBuilder((s) => s.saved);
   // With only a Start block on the canvas there is nothing to lose: no question.
@@ -40,9 +70,10 @@ export function TopBar({ onRepo, narrow }: { onRepo: () => void; narrow: boolean
       </span>
       <div className="btop__tools">
         {narrow ? null : <UndoButtons />}
-        <Popup label="Templates" name="templates">
+        <Popup label="Workflows" name="templates">
           {(close) => (
             <>
+              <MyFlows close={close} />
               {/* Small screens have no room for the button in the bar. */}
               <div className="btop__small">
                 <button className="bpop__item" type="button" data-open-repo="menu" onClick={() => { close(); onRepo(); }}>
@@ -93,6 +124,7 @@ export function TopBar({ onRepo, narrow }: { onRepo: () => void; narrow: boolean
               <li>Blocks in one chain make one job. Where lines split or meet, a new job starts. The colour shows the job.</li>
               <li>Play shows what GitHub does with your file and why. Pick what happens beside it, such as a push or a pull request. Nothing really runs.</li>
               <li>Drag the empty canvas to move it. Ctrl and the mouse wheel zoom.</li>
+              <li>Double-click a point to zoom in on it. Double-click again to go back.</li>
             </ul>
           )}
         </Popup>

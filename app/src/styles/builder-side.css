@@ -177,9 +177,30 @@
 .y-code .x { color: var(--syn-expr); }
 .y-code .p { color: var(--syn-punct); }
 .y-code .h { color: var(--syn-sha); word-break: break-all; }
+/* A file as text to change: the letters of the text box are clear, the colored ones are under them. */
+.y-edit { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 0; font: 13px/24px var(--font-mono); }
+.y-edit__nums { overflow: hidden; border-right: 1px solid var(--hairline); }
+.y-edit__nums pre { min-width: var(--y-n, 2ch); margin: 0; padding: 12px 10px; font: inherit; font-feature-settings: "tnum"; text-align: right; color: var(--text-faint); user-select: none; }
+.y-edit__in.y-code { position: relative; padding: 0; overflow: hidden; }
+.y-edit__in > pre, .y-edit__in > textarea { box-sizing: border-box; margin: 0; padding: 12px 14px 40px 12px; font: inherit; font-feature-settings: inherit; font-variant-ligatures: inherit; letter-spacing: inherit; word-spacing: inherit; tab-size: inherit; white-space: pre; }
+.y-edit__in > pre { position: absolute; top: 0; left: 0; min-width: 100%; pointer-events: none; }
+.y-edit__in > textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; border-radius: 0; outline: 0; color: transparent; caret-color: var(--text); background: transparent; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.y-edit__in > textarea::selection { color: transparent; background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.y-edit:focus-within { box-shadow: inset 2px 0 0 var(--accent); }
+/* A phone zooms into smaller text. */
+@media (max-width: 899px) and (pointer: coarse) { .y-edit, .y-edit__in.y-code { font-size: 16px; } }
+.y-mark { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--note); vertical-align: 1px; }
+.y-mine { display: grid; gap: 8px; max-height: 45%; overflow: auto; }
+.y-mine p, .y-mine ul { margin: 0; }
+.y-mine ul { display: grid; gap: 4px; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.y-mine__bad { color: var(--error); }
+.y-mine__list { display: grid; gap: 6px; }
+.y-edit__in > textarea::placeholder { color: var(--text-muted); opacity: 1; }
+.y-mine__row { display: flex; flex-wrap: wrap; gap: 6px; }
+
 @media (min-width: 900px) {
   .y-panel.is-closed { width: 40px; }
-  .y-panel.is-closed > .y-grip, .y-panel.is-closed > .y-tabs, .y-panel.is-closed > .y-code, .y-panel.is-closed > .y-none, .y-panel.is-closed > .y-note,
+  .y-panel.is-closed > .y-grip, .y-panel.is-closed > .y-tabs, .y-panel.is-closed > .y-code, .y-panel.is-closed > .y-none, .y-panel.is-closed > .y-note, .y-panel.is-closed > .y-edit,
   .y-panel.is-closed .y-path, .y-panel.is-closed .s-btn { display: none; }
   .y-panel.is-closed > .y-bar { flex-direction: column; min-height: 0; padding: 8px 0; border: 0; }
   .y-panel.is-closed .y-side { display: block; }

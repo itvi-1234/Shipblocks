@@ -21,9 +21,13 @@ await builderTest('smoke', async (p, ok) => {
   await p.press('Start again'); await p.clickSel('[data-ask-ok]'); await sleep(200);
   ok(await p.count('.bnode') === 1, 'only Start is left');
 
-  // The file has no job yet.
+  // An empty page has no file to copy, but a place to paste one.
+  ok(await p.eval(`[...document.querySelectorAll('.y-bar .s-btn')].every((b)=>b.disabled) && document.querySelector('[data-file-edit]')?.value === ''`), 'an empty page has nothing to copy');
+
+  // A block that is not filled in yet.
+  await p.eval(`document.querySelector('.bpal__item[data-type="runCommand"]').click(); 1`); await sleep(200);
   await p.press('Copy'); await sleep(150);
-  ok(await p.shown('[data-before-copy]') && /1 thing to fix first/.test(await p.text('[data-before-copy]')) && /Start: Add a block/.test(await p.text('[data-before-copy]')), 'Copy asks first and names the problem: ' + await p.text('.bcopy__list'));
+  ok(await p.shown('[data-before-copy]') && /1 thing to fix first/.test(await p.text('[data-before-copy]')) && /Run a command: /.test(await p.text('[data-before-copy]')), 'Copy asks first and names the problem: ' + await p.text('.bcopy__list'));
   ok(await p.count('.y-bar .is-done') === 0, 'nothing is copied yet');
   await p.shot('smoke-before-copy');
   await p.key(...K.Escape); await sleep(100);
@@ -33,7 +37,8 @@ await builderTest('smoke', async (p, ok) => {
   await p.key(...K.Escape); await p.press('Copy'); await p.clickSel('[data-copy-anyway]'); await sleep(200);
   ok(/Copied/.test(await p.text('.y-bar')) && await p.count('.y-bar .is-done') === 0, 'Copy anyway copies, and is not green');
   await p.press('Copy'); await p.clickSel('[data-copy-fix]'); await sleep(250);
-  ok(await p.eval(`document.activeElement?.dataset.id === document.querySelector('.bnode').dataset.id`), 'Show me goes to the block');
+  ok(await p.eval(`document.activeElement?.dataset.id === document.querySelectorAll('.bnode')[1].dataset.id`), 'Show me goes to the block');
+  await p.key('z', 'KeyZ', 90, 2); await sleep(200);
 
   await p.key('z', 'KeyZ', 90, 2); await sleep(200);
   ok(await p.count('.bnode') === 7, 'Ctrl+Z brings the blocks back');

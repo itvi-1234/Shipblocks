@@ -9,7 +9,7 @@ import { useBeforeCopy } from '../ui/before-copy.tsx';
 import type { BeforeCopy } from '../ui/before-copy.tsx';
 import { copyProblems } from '../ui/copy-check.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { useActions, useBuilder, useStore } from '../ui/useBuilder.ts';
+import { useActions, useBuilder, useFiles, useStore } from '../ui/useBuilder.ts';
 import { Checklist } from './Checklist.tsx';
 import { branchWhy, defaultBranch, inOrder, newFileLink } from './github-link.ts';
 import type { BranchAnswer } from './github-link.ts';
@@ -94,12 +94,14 @@ function LinkPanel() {
     encodeFlow(graph).then((t) => { if (on) setMade({ graph, link: t && new URL(flowUrl(t), location.href).href }); }, () => { if (on) setMade({ graph, link: '' }); });
     return () => { on = false; };
   }, [graph]);
+  const edited = useFiles().files.some((f) => f.edited);
   const link = made?.graph === graph ? made.link : null, hints = secretHints(graph);
   const title = (id: string) => { const n = graph.nodes.find((x) => x.id === id); return n && known(n.type) ? BLOCKS[n.type].title : 'A block'; };
   return (
     <>
       <p>Everything typed into your blocks is in the link: commands, names and values. Anyone with the link can read it.</p>
       <p className="sh-help">The blocks are in the part after #, which browsers do not send to our site.</p>
+      {edited ? <Warn>You changed a file by hand. That change is not in the link: it holds only the blocks.</Warn> : null}
       {hints.length ? (
         <Warn>
           <strong>This looks like a secret.</strong> {hints.slice(0, 3).map((h) => title(h.node) + ' holds what looks like ' + h.what + '.').join(' ')} Take it out before you share. Keep it as a secret on GitHub.
@@ -120,7 +122,7 @@ function LinkPanel() {
 const branches = new Map<string, string>();
 
 function GithubPanel({ onList }: { onList: () => void }) {
-  const result = useBuilder((s) => s.result), files = inOrder(result.files), inside = result.files.filter((f) => f.into), errors = result.problems.filter((p) => p.level === 'error').length;
+  const result = useFiles(), checks = useBuilder((s) => s.checks), files = inOrder(result.files), inside = result.files.filter((f) => f.into), errors = copyProblems(result, files.find((f) => f.main), checks).length;
   const saved = useRepoName(), [bad, setBad] = useState(false), name = bad ? '' : saved, repo = parseRepo(name), id = useId(), actions = useActions(), before = useBeforeCopy();
   const [typed, setTyped] = useState<{ name: string; text: string } | null>(null);
   const [answer, setAnswer] = useState<{ name: string; is: BranchAnswer } | null>(null);
@@ -161,7 +163,7 @@ function GithubPanel({ onList }: { onList: () => void }) {
         {files.map((f) => (
           <li key={f.path}>
             <code>{f.path}</code>
-            {ready ? <OpenFile file={f} ask={before.ask} risky={copyProblems(result, f).length > 0} link={newFileLink(repo, branch, f)} onDone={(copied, filled) => {
+            {ready ? <OpenFile file={f} ask={before.ask} risky={copyProblems(result, f, checks).length > 0} link={newFileLink(repo, branch, f)} onDone={(copied, filled) => {
               setOpened({ path: f.path, copied, filled });
               actions.announce(copied ? 'File copied.' : 'The file could not be copied.');
             }} /> : <button className="s-btn s-btn--small" type="button" disabled>Open</button>}

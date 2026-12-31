@@ -65,6 +65,9 @@ function typedIn(text: string): string {
     || any(TYPED_USER, 2) || any(TYPED_HEADER, 2) || any(LOGIN, 2) ? 'a password or token' : '';
 }
 
+// What a text looks like when it may hold a secret, else ''.
+export function secretIn(text: string): string { return SHAPES.find(([re]) => re.test(text))?.[1] ?? typedIn(text); }
+
 export interface SecretHint { node: string; what: string }
 
 // The blocks with a setting that looks like a secret, and what it looks like (never the text itself).
@@ -75,7 +78,7 @@ export function secretHints(graph: Graph): SecretHint[] {
     const look = (v: unknown, key: string, depth: number): void => {
       if (what || depth > MAX_DEPTH) return;
       if (typeof v === 'string') {
-        what = SHAPES.find(([re]) => re.test(v))?.[1] ?? typedIn(v);
+        what = secretIn(v);
         // An input named like a secret, filled with one word.
         if (!what && KEY.test(key) && !OPEN_KEY.test(key) && /^[^\s$]{8,}$/.test(v) && !plain(v)) what = 'a password or token';
       } else if (isObj(v)) {

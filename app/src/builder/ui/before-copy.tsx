@@ -21,17 +21,17 @@ export function useBeforeCopy(): BeforeCopy {
   const store = useStore();
   const [open, setOpen] = useState<{ file: OutFile; word: string; go: (anyway: boolean) => void } | null>(null);
   const ask = useCallback<BeforeCopy['ask']>((file, word, go) => {
-    if (file && copyProblems(store.getState().result, file).length) setOpen({ file, word, go });
+    if (file && copyProblems(store.getState().result, file, store.getState().checks).length) setOpen({ file, word, go });
     else go(false);
   }, [store]);
   return { ask, dialog: open ? <CopyDialog file={open.file} word={open.word} go={() => open.go(true)} onClose={() => setOpen(null)} /> : null };
 }
 
 function CopyDialog({ file, word, go, onClose }: { file: OutFile; word: string; go: () => void; onClose: () => void }) {
-  const actions = useActions(), result = useBuilder((s) => s.result), nodes = useBuilder((s) => s.graph.nodes);
+  const actions = useActions(), result = useBuilder((s) => s.result), checks = useBuilder((s) => s.checks), nodes = useBuilder((s) => s.graph.nodes);
   const box = useRef<HTMLDialogElement>(null), id = useId();
   useEffect(() => { const d = box.current; if (d && !d.open) d.showModal(); }, []);
-  const problems = copyProblems(result, file), first = problems.find((p) => nodes.some((n) => n.id === p.node))?.node ?? null;
+  const problems = copyProblems(result, file, checks), first = problems.find((p) => nodes.some((n) => n.id === p.node))?.node ?? null;
   const close = (): void => box.current?.close();
   return (
     <dialog className="bcopy" ref={box} aria-labelledby={id} aria-describedby={id + '-list'} data-before-copy="" onClose={onClose}

@@ -8,7 +8,7 @@ await builderTest('registries', async (p, ok) => {
   const icons = await p.eval(`[...document.querySelectorAll('.bpal__item[data-type$="Publish"] path')].map((e) => e.getAttribute('d'))`);
   ok(icons.length === 5 && new Set(icons).size === 5, 'each publish block has its own icon');
   for (const [key, title, setup] of ALL) {
-    await p.press('Templates');
+    await p.press('Workflows');
     await p.clickSel(`[data-template="${key}"]`); await sleep(150);
     await p.press('Load'); await sleep(300);
     const id = await p.eval(`[...document.querySelectorAll('.bnode')].at(-1).dataset.id`);
@@ -34,7 +34,7 @@ await builderTest('registries', async (p, ok) => {
     if (key !== 'testMaven') continue;
     await p.press('maven-release-profile.xml'); await sleep(150);
     ok(/inside your pom\.xml/.test(await p.text('.y-note')) && /pom\.xml/.test(await p.text('.y-path')), 'the profile says it goes inside pom.xml');
-    ok(await p.eval(`[...document.querySelectorAll('.y-bar .s-btn')].map((b)=>b.ariaLabel??'').join()`) === ',Copy the text for your pom.xml,Download the text for your pom.xml', 'Copy and Download say it too');
+    ok(await p.eval(`[...document.querySelectorAll('.y-bar .s-btn')].map((b)=>b.ariaLabel??'').join()`) === 'Edit the text for your pom.xml,,Copy the text for your pom.xml,Download the text for your pom.xml', 'Edit, Copy and Download say it too');
     await p.shot('registries-maven');
     await p.press('maven-publish.yml'); await sleep(150);
     ok(await p.count('.y-note') === 0, 'a normal file has no such note');

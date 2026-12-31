@@ -69,7 +69,7 @@ for (const [width, height, theme] of LOOKS) {
     await p.key(...K.Escape);
 
     // Maven: the text for pom.xml is not a file to add.
-    await p.press('Templates');
+    await p.press('Workflows');
     await p.clickSel('[data-template="testMaven"]'); await sleep(150);
     if (await p.count('[data-ask-ok]')) await p.clickSel('[data-ask-ok]');
     await sleep(300);

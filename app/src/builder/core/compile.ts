@@ -162,7 +162,7 @@ export const TEMPLATES: Readonly<Record<string, Template>> = {
     edges: [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7]],
   },
 };
-// The Templates menu: every template, in groups. A registry has a short row in its group.
+// The templates in the Workflows menu: every template, in groups. A registry has a short row in its group.
 const TEST_PUBLISH: Readonly<Record<PublishType, string>> = { npmPublish: 'testNpm', pypiPublish: 'testPypi', mavenPublish: 'testMaven', cratesPublish: 'testCrates', goPublish: 'testGo' };
 export const TEMPLATE_GROUPS: readonly TemplateGroup[] = [
   { title: 'Test', items: ['test', 'matrix'].map((key) => ({ key, name: TEMPLATES[key]!.title })) },
