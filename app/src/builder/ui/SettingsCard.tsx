@@ -1,4 +1,6 @@
-// The settings of the selected block or line, in a card over the canvas.
+// The settings of the selected block, in a card over the canvas. A block shows only a button for
+// them, so the card does not cover the canvas at each click. A line has just one button: its card
+// opens at once.
 import { useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { url } from '../../lib/url.ts';
@@ -7,10 +9,10 @@ import type { AnyProps, Edge, Field, GraphNode, TypeName } from '../core/types.t
 import { changeAction } from './action-change.ts';
 import { createLoads } from './action-load.ts';
 import type { Loads } from './action-load.ts';
-import { ActionFields, ActionTicks, actionProps } from './ActionFields.tsx';
+import { ActionFields, ActionTicks, PickedAction, actionProps } from './ActionFields.tsx';
 import { CodeBox } from './CodeBox.tsx';
 import type { BuilderState } from './contract.ts';
-import { BlockField, Check, Glyph, TypeText, fieldId, focusCanvas, focusSelected } from './Fields.tsx';
+import { BlockField, Check, Glyph, TypeText, fieldId, focusCanvas, focusSelected, focusSettings } from './Fields.tsx';
 import { JobSettings } from './JobSettings.tsx';
 import { JobPermissions } from './Permissions.tsx';
 import { PinsPart } from './PinsPart.tsx';
@@ -64,8 +66,14 @@ const pickEdge = (s: BuilderState): Edge | undefined => {
 };
 
 export function SettingsCard() {
-  const loads = useLoads();
+  const loads = useLoads(), node = useBuilder(pickNode);
+  return <>{node?.type === 'useAction' ? <PickedAction id={node.id} loads={loads} /> : null}<Settings loads={loads} /></>;
+}
+
+function Settings({ loads }: { loads: Loads }) {
   const node = useBuilder(pickNode), edge = useBuilder(pickEdge);
+  const open = useBuilder((s) => s.card), actions = useActions();
+  if (node && !open) return <button key={node.id} type="button" className="bbtn s-open" data-open-settings="" aria-label={'Show settings of ' + title(node)} onClick={() => { actions.openCard(); focusSettings(); }}>Show settings</button>;
   if (node) return <NodeSettings key={node.id} node={node} loads={loads} />;
   if (edge) return <LineSettings edge={edge} />;
   return null;
@@ -102,7 +110,8 @@ function LineSettings({ edge }: { edge: Edge }) {
   if (!from || !to) return null;
   return (
     <Shell eyebrow="Line" heading={title(to) + ' runs after ' + title(from)}>
-      <button type="button" className="s-btn s-btn--bad" onClick={() => { actions.disconnect(edge.from, edge.to); focusCanvas(); actions.announce('Line removed.'); }}>Remove line</button>
+      <button type="button" className="s-btn s-btn--bad s-btn--remove" onClick={() => { actions.disconnect(edge.from, edge.to); focusCanvas(); actions.announce('Line removed.'); }}>Remove line</button>
+      <p className="s-help">Or press Enter.</p>
     </Shell>
   );
 }

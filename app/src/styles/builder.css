@@ -137,6 +137,8 @@
   .bpal__item { padding-block: 3px; }
   .bpal__item.is-blocked { padding-block: 1px; line-height: 14px; }
 }
+.bpal__more { align-self: flex-start; padding: 6px 8px; font: 500 13px/1.3 var(--font-sans); color: var(--accent-text); cursor: pointer; }
+.bpal__more:hover { text-decoration: underline; }
 .bpal__none { margin: 8px; font-size: 13px; color: var(--text-muted); }
 .bpal__open { height: 100%; width: 28px; background: var(--bg-panel); border: 0; border-right: 1px solid var(--border); border-radius: 0; }
 .bpal__open:focus-visible { outline-offset: -2px; }
@@ -175,7 +177,9 @@
   background-color: var(--bg-inset); background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px); background-size: 16px 16px;
 }
 .bld__canvas.is-panning { cursor: grabbing; }
-.bld__canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* The canvas gets the focus only from the page, after a line or a block is removed. Tab does not stop
+   here, so a ring would say nothing. */
+:where(.bld__canvas):focus-visible { outline: 0; }
 .bld__world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
 .bld__edges { position: absolute; left: 0; top: 0; width: 10px; height: 10px; max-width: none; overflow: visible; pointer-events: none; }
 .bld__nodes { position: absolute; left: 0; top: 0; }

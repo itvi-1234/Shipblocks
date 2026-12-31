@@ -8,6 +8,8 @@ await builderTest('smoke', async (p, ok) => {
   await p.eval(`[...document.querySelectorAll('.bpal__item')].find((b) => b.textContent.includes('Use an action')).click(); 1`);
   await sleep(300);
   ok(await p.count('.bnode') === 7, 'a click in the list adds a block');
+  ok(!await p.count('[data-settings]') && await p.shown('[data-open-settings]'), 'no card comes by itself, only its button');
+  await p.settings();
   ok(await p.shown('[data-settings]') && /Load/.test(await p.text('[data-settings]')), 'its settings card is open');
   await p.shot('smoke');
 

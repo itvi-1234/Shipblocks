@@ -47,6 +47,12 @@ export function structuredData(route: Route, site: string): Json {
       ],
     };
   }
+  if (route.kind === 'lab' || route.kind === 'labs') {
+    return {
+      '@context': context, '@type': route.kind === 'lab' ? 'LearningResource' : 'CollectionPage', '@id': url + '#page', name: pageName(route), url,
+      description: route.description, inLanguage: 'en', isPartOf: website,
+    };
+  }
   return {
     '@context': context, '@type': 'WebApplication', '@id': url + '#app', name: pageName(route), url, description: route.description,
     applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript.', inLanguage: 'en', isPartOf: website,

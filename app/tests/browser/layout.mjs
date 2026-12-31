@@ -35,7 +35,7 @@ await builderTest('layout', async (p, ok) => {
     await p.key(...K.Escape);
   }
   await size(1400, 900);
-  await p.pick('n6'); for (let i = 0; i < 12; i++) await p.key(...K.ArrowDown, 8);
+  await p.pick('n6', false); for (let i = 0; i < 12; i++) await p.key(...K.ArrowDown, 8);
   ok(await p.eval(`(()=>{const c=document.querySelector('[data-canvas]').getBoundingClientRect(),r=document.querySelector('.bnode[data-id="n6"]').getBoundingClientRect();return r.bottom<=c.bottom&&document.activeElement.dataset.id==='n6'})()`), 'the view follows a block moved with the arrow keys');
   // The blocks list on a low window, and the templates.
   await size(1366, 768);

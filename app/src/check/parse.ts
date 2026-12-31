@@ -58,6 +58,14 @@ const YAML_ERROR: ReadonlyMap<string, string> = new Map([
   ['UNEXPECTED_TOKEN', 'This text does not fit here. Check the spaces and quotes around it.'],
 ]);
 
+// The same error has two causes: a second ": " in the line, or a next line that is too far to the right.
+const TOO_DEEP = 'This line and the one below it do not fit together. The line below has more spaces, but this line already has its value. Check the spaces in front of both.';
+function tooDeep(text: string, at: number): boolean {
+  const lines = text.slice(text.lastIndexOf('\n', at - 1) + 1).split('\n'), next = lines.slice(1).find((l) => l.trim() && !/^\s*#/.test(l));
+  const spaces = (l: string): number => /^ */.exec(l)![0].length;
+  return !!next && spaces(next) > spaces(lines[0]!) && (lines[0]!.match(/:\s/g)?.length ?? 0) < 2;
+}
+
 export function tidy(text: string): string { return text.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'); }
 
 export function readWorkflow(Y: Yaml, raw: string): Workflow {
@@ -122,7 +130,7 @@ export function readWorkflow(Y: Yaml, raw: string): Workflow {
     // Twin keys are checked in rules.ts: the package compares every pair of keys, which is slow on a big file.
     const doc = Y.parseDocument(text, { uniqueKeys: false, prettyErrors: false, logLevel: 'silent', merge: false });
     for (const e of doc.errors.slice(0, 5)) {
-      wf.fatal.push({ from: e.pos[0], to: e.pos[1], text: YAML_ERROR.get(e.code) ?? 'YAML cannot read this line. Check its spaces and quotes.' });
+      wf.fatal.push({ from: e.pos[0], to: e.pos[1], text: e.code === 'BLOCK_AS_IMPLICIT_KEY' && tooDeep(text, e.pos[0]) ? TOO_DEEP : YAML_ERROR.get(e.code) ?? 'YAML cannot read this line. Check its spaces and quotes.' });
     }
     if (wf.fatal.length) return wf;
     root = doc.contents;

@@ -151,7 +151,7 @@ export type Level = 'error' | 'warn' | 'info';
 // password is typed in. publish-order: the publish block does not wait for a test.
 // no-publish-event: an event that starts the workflow, or every one, cannot publish.
 // invalid-yaml-value: GitHub rejects the file because of this value.
-export type ProblemCode = 'secret' | 'publish-order' | 'no-publish-event' | 'invalid-yaml-value';
+export type ProblemCode = 'secret' | 'publish-order' | 'no-publish-event' | 'invalid-yaml-value' | 'idle-job';
 export interface Problem { level: Level; text: string; node: string | null; code?: ProblemCode }
 // into: not a file of its own. Its text goes inside this file of the user's repository, and path
 // is only its name.

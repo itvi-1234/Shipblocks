@@ -279,3 +279,20 @@ test('reveal moves the view and selects nothing', () => {
   assert.equal(s().sel, null);
   assert.ok(s().view.x > -5000);
 });
+test('the settings open only when asked, and another selection closes them', () => {
+  const { store, s, a, id } = open();
+  store.setSize({ w: 1000, h: 800, cover: 356 });
+  a.addNode('runCommand', { after: id('checkout') });
+  assert.equal(s().card, false, 'a new block opens nothing');
+  a.openCard();
+  assert.equal(s().card, true);
+  const sel = s().sel;
+  assert.ok(sel && 'node' in sel);
+  a.goTo(sel.node);
+  assert.equal(s().card, true, 'the same block keeps them open');
+  a.goTo(id('start'));
+  assert.equal(s().card, false);
+  a.select(null);
+  a.openCard();
+  assert.equal(s().card, false, 'nothing is selected');
+});

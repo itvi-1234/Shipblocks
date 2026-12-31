@@ -27,7 +27,8 @@ function keepGroup(was: Record<string, boolean>, title: string, open: boolean): 
 }
 
 // peeks: show a card with what a block does when the mouse or the keyboard focus is on it.
-export function Palette({ peeks, onCollapse }: { peeks: boolean; onCollapse: (() => void) | null }) {
+// only: show just these blocks, until the user asks for the others or searches.
+export function Palette({ peeks, only, onCollapse }: { peeks: boolean; only?: readonly BlockType[]; onCollapse: (() => void) | null }) {
   const store = useStore(), actions = useActions();
   const graph = useBuilder((s) => s.graph), sel = useBuilder((s) => s.sel);
   const selId = sel && 'node' in sel ? sel.node : null;
@@ -61,13 +62,14 @@ export function Palette({ peeks, onCollapse }: { peeks: boolean; onCollapse: (()
     };
   }, [hide]);
 
+  const [every, setEvery] = useState(false), few = !every && !find.trim() ? only : undefined;
   const words = find.trim().toLowerCase();
   const each = words.split(/\s+/), setting = words ? settingFor(each) : '';
   const groups = PALETTE.map((g) => ({
     title: g.title,
     // A search looks in all groups.
-    open: !!words || (turned[g.title] ?? !g.closed),
-    items: g.items.filter((t) => !words || blockFits(t, each)),
+    open: !!words || !!few || (turned[g.title] ?? !g.closed),
+    items: g.items.filter((t) => (few ? few.includes(t) : !words || blockFits(t, each))),
   })).filter((g) => g.items.length);
 
   // One letter fits too many actions.
@@ -103,7 +105,7 @@ export function Palette({ peeks, onCollapse }: { peeks: boolean; onCollapse: (()
         {groups.map((g) => (
           <div className="bpal__group" key={g.title}>
             <h2 className="bpal__title">
-              <button className="bpal__fold" type="button" aria-expanded={g.open} disabled={!!words} data-group={g.title} onClick={() => { hide(); setTurned((was) => keepGroup(was, g.title, !g.open)); }}>
+              <button className="bpal__fold" type="button" aria-expanded={g.open} disabled={!!words || !!few} data-group={g.title} onClick={() => { hide(); setTurned((was) => keepGroup(was, g.title, !g.open)); }}>
                 {g.title}{g.open ? null : <span className="bpal__n" aria-hidden="true">{g.items.length}</span>}<Icon name={g.open ? 'down' : 'right'} />
               </button>
             </h2>
@@ -139,6 +141,7 @@ export function Palette({ peeks, onCollapse }: { peeks: boolean; onCollapse: (()
             </ul>
           </div>
         ))}
+        {few ? <button className="bpal__more" type="button" onClick={() => setEvery(true)}>Show all blocks</button> : null}
         {setting ? <p className="bpal__none" data-setting="">{setting}</p> : null}
         {found.length ? <PaletteActions found={found} after={selId} why={why.get('useAction') ?? ''} /> : null}
         {groups.length || found.length || setting ? null : <p className="bpal__none">No block or action has that name.</p>}

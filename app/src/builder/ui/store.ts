@@ -148,7 +148,7 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
     else graph = template(FIRST_TEMPLATE);
     result ??= B.compile(graph);
     return {
-      graph, result, sel: null, view: { x: 0, y: 0, zoom: 1 }, file: result.files[0]?.path ?? '',
+      graph, result, sel: null, card: false, view: { x: 0, y: 0, zoom: 1 }, file: result.files[0]?.path ?? '',
       // Without a copy of the old save, wait for the user's first change before replacing it.
       saved: kept ? save(graph) : false,
       toast: text ? { id: ++toastId, text } : null, ask: null, play: null, canUndo: false, canRedo: false,
@@ -158,6 +158,7 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
   // ---------- state ----------
   let state = first();
   function set(patch: Partial<BuilderState>): void {
+    if (patch.sel !== undefined && !sameSel(patch.sel, state.sel)) patch = { ...patch, card: false };
     state = { ...state, ...patch };
     for (const fn of [...subs]) fn();
   }
@@ -239,16 +240,16 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
   // The part of the canvas the settings card leaves free, when it leaves enough.
   function freeWidth(card: boolean): number { return card && size.w - size.cover > NODE_W + 80 ? size.w - size.cover : size.w; }
   // The view that has block n on screen, moved as little as possible.
-  function reveal(n: GraphNode, view: View): View {
+  function reveal(n: GraphNode, view: View, card = cardOpen()): View {
     if (!size.w) return view;
-    const low = size.low ?? 0, pad = 24, w = freeWidth(true), h = size.h - low > NODE_H + 48 ? size.h - low : size.h, z = view.zoom;
+    const low = card ? size.low ?? 0 : 0, pad = 24, w = freeWidth(card), h = size.h - low > NODE_H + 48 ? size.h - low : size.h, z = view.zoom;
     const x0 = n.x * z + view.x, y0 = n.y * z + view.y, x1 = x0 + NODE_W * z, y1 = y0 + NODE_H * z;
     let { x, y } = view;
     if (x0 < pad) x += pad - x0; else if (x1 > w - pad) x -= Math.min(x1 - (w - pad), x0 - pad);
     if (y0 < pad) y += pad - y0; else if (y1 > h - pad) y -= Math.min(y1 - (h - pad), y0 - pad);
     return x === view.x && y === view.y ? view : { x, y, zoom: z };
   }
-  function cardOpen(): boolean { return !!state.sel && 'node' in state.sel; }
+  function cardOpen(): boolean { return state.card && !!state.sel && 'node' in state.sel; }
   // The view with every block in it: zoomed out as needed (never in past 100%), in the middle.
   function whole(g: Graph, card = false): View {
     const w = freeWidth(card), h = size.h;
@@ -324,7 +325,7 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
       graph.nodes.push(n);
       ({ graph, view } = keepInside(graph, view));
     }
-    commit(graph, { sel: { node: n.id }, view: reveal(node(n.id, graph)!, view) });
+    commit(graph, { sel: { node: n.id }, view: reveal(node(n.id, graph)!, view, false) });
     say('Added ' + title(n) + (into ? ' after ' + title(from) : '') + '.');
     tell({ kind: 'focus', id: n.id, show: true });
     return '';
@@ -406,12 +407,17 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
     undo() { travel(-1); },
     redo() { travel(1); },
     select(sel) { if (!sameSel(sel, state.sel)) set({ sel }); },
+    openCard() {
+      const n = state.sel && 'node' in state.sel && node(state.sel.node);
+      // The card must not cover its own block.
+      if (n) set({ card: true, view: reveal(n, state.view, true) });
+    },
     setView(view) { set({ view: { x: view.x, y: view.y, zoom: clampZoom(view.zoom) } }); },
     fit() { auto = whole(state.graph, cardOpen()); set({ view: auto }); },
     goTo(id) {
       const n = node(id);
       if (!n) return;
-      set({ sel: { node: id }, view: reveal(n, state.view) });
+      set({ sel: { node: id }, view: reveal(n, state.view, cardOpen() && sameSel(state.sel, { node: id })) });
       tell({ kind: 'focus', id, show: true });
     },
     reveal(id) {

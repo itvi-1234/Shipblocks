@@ -76,7 +76,8 @@ export async function launch({ width = 1400, height = 1000, profile = 'prof-' + 
       for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (await api.eval(`!!(${expr})`)) return;
       throw new Error('waited too long for ' + what);
     },
-    async shot(name) { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(DIR + '/' + name + '.png', Buffer.from(r.data, 'base64')); },
+    // Only with SHOTS=1, or when a test stops.
+    async shot(name, always = false) { if (!always && !process.env.SHOTS) return; const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(DIR + '/' + name + '.png', Buffer.from(r.data, 'base64')); },
     async close() { try { ws.close(); } catch (e) {} proc.kill('SIGKILL'); }
   };
   return api;
@@ -116,7 +117,9 @@ export async function pageTest(name, path, fn, { fake, quiet, ...size } = {}) {
       size: async (width, height) => { await p.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await sleep(300); },
       saved: () => p.eval(`JSON.parse(localStorage.getItem('${STORE}')||'null')`),
       // Clicks a block's title.
-      async pick(id) { const r = await p.r(`.bnode[data-id="${id}"] .bnode__title`); if (!r) throw new Error('no block ' + id); await p.click(r.cx, r.cy); await sleep(200); },
+      async pick(id, open = true) { const r = await p.r(`.bnode[data-id="${id}"] .bnode__title`); if (!r) throw new Error('no block ' + id); await p.click(r.cx, r.cy); await sleep(200); if (open) await p.settings(); },
+      // Opens the settings of the selected block.
+      async settings() { if (await p.count('[data-open-settings]')) { await p.clickSel('[data-open-settings]'); await sleep(200); } },
       // Clicks the first button whose text or label starts with this.
       async press(label) {
         const at = await p.eval(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length && ((b.textContent||'').trim().startsWith(${JSON.stringify(label)})||(b.getAttribute('aria-label')||'').startsWith(${JSON.stringify(label)}))); if(!b) return null; b.scrollIntoView({block:'nearest',behavior:'instant'}); const r=b.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
@@ -134,7 +137,7 @@ export async function pageTest(name, path, fn, { fake, quiet, ...size } = {}) {
     ok(!errs.length, 'no console errors ' + errs.join(' | '));
   } catch (e) {
     ok(false, 'stopped: ' + (e?.stack || e));
-    if (p) await p.shot(name + '-stopped').catch(() => {});
+    if (p) await p.shot(name + '-stopped', true).catch(() => {});
   } finally {
     if (p) await p.close();
     await sleep(100);

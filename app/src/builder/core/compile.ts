@@ -1228,7 +1228,7 @@ export function createBuilder(DATA: BlocksData) {
       j.id = jid; j.name = name; j.label = name;
       // Checks for this job.
       if (!j.steps.some((s) => doesWork(ix.byId.get(s)!))) {
-        problem('warn', 'Job "' + name + '" only sets things up and runs nothing. Add Run tests or Run a command after it.', j.steps[j.steps.length - 1]);
+        problem('warn', 'Job "' + name + '" only sets things up and runs nothing. Add Run tests or Run a command after it.', j.steps[j.steps.length - 1], 'idle-job');
       }
       const idCount = new Map<string, number>();
       for (const s of j.steps) { const x = stepIdOf(ix.byId.get(s)!); if (x) idCount.set(x, (idCount.get(x) || 0) + 1); }

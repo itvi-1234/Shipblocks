@@ -121,7 +121,7 @@ export interface Ctx {
   // The registry addresses that actions/setup-node writes in the job.
   registries(j: Job): string[];
 }
-const PUBLISH_ACTIONS: ReadonlyMap<string, Registry> = new Map([
+export const PUBLISH_ACTIONS: ReadonlyMap<string, Registry> = new Map([
   ['pypa/gh-action-pypi-publish', 'PyPI'], ['js-devtools/npm-publish', 'npm'], ['cycjimmy/semantic-release-action', 'npm'],
   ['katyo/publish-crates', 'crates.io'], ['rubygems/release-gem', 'RubyGems'], ['dawidd6/action-publish-gem', 'RubyGems'],
 ]);

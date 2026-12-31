@@ -44,7 +44,9 @@ for t in tests/browser/*.mjs; do node "$t"; done
 SITE_URL=http://127.0.0.1:9000 node tests/browser/smoke.mjs    # when the site is served elsewhere
 ```
 
-Their screenshots go to `app/tests/browser/out/`, which git ignores.
+The tests of the labs (`labs-all.mjs`, `labs-steps.mjs` and `walks/`) need all labs open. Start the site with `VITE_ALL_LABS=1` for them.
+
+With `SHOTS=1` they also save screenshots in `app/tests/browser/out/`, which git ignores. A test that stops always saves one.
 
 ## Build it
 

@@ -1,12 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { REGISTRIES, routeForPath, routePath, routes } from '../../src/routes.ts';
+import { LABS, OPEN_LABS } from '../../src/labs/list.ts';
 import { fillTemplate, HEAD_MARK, ROOT_MARK } from '../../src/html.ts';
 import { staticFiles } from '../../scripts/site-plugin.ts';
 
 describe('routes', () => {
+  test('a lab with a lock has no page', () => {
+    expect(OPEN_LABS.length).toBeLessThan(LABS.length);
+    for (const l of LABS.filter((x) => !OPEN_LABS.includes(x))) expect(routeForPath(`/labs/${l.id}.html`)).toBeUndefined();
+  });
   test('keep the page URLs', () => {
     expect(routes.map((r) => r.file).sort()).toEqual(
-      ['builder.html', 'check.html', 'errors.html', 'index.html', ...REGISTRIES.map((r) => `guides/${r}.html`)].sort(),
+      ['builder.html', 'check.html', 'errors.html', 'index.html', 'labs.html', ...OPEN_LABS.map((l) => `labs/${l.id}.html`), ...REGISTRIES.map((r) => `guides/${r}.html`)].sort(),
     );
   });
 

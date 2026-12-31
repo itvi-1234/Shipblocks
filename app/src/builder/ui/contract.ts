@@ -1,5 +1,6 @@
 // The shapes the parts of the builder page share. Types only: nothing here runs.
 import type { CompileResult, Edge, Graph, Pin, Span } from '../core/types.ts';
+import type { EventId } from '../play/events.ts';
 
 export type Selection = { node: string } | { edge: Edge } | null;
 export interface View { x: number; y: number; zoom: number }
@@ -10,6 +11,9 @@ export interface PlayState {
   status: Record<string, PlayStatus>;
   done: boolean;
   text: string;
+  // What the preview played: the event, and if the tests were made to fail.
+  event?: EventId;
+  fail?: boolean;
   // Another number for each press of Play.
   run?: number;
   // The lines of the file that run now, the newest block first.
@@ -24,6 +28,8 @@ export interface BuilderState {
   // compile(graph), made again after every change of the graph.
   result: CompileResult;
   sel: Selection;
+  // Are the settings of the selected block open? Another selection closes them.
+  card: boolean;
   view: View;
   // The path of the open file in result.files.
   file: string;
@@ -51,6 +57,8 @@ export interface BuilderActions {
   // Keeps the versions of actions that were looked up: block id -> all its versions. Not a step of undo.
   setPins(pins: Record<string, Record<string, Pin>>): void;
   select(sel: Selection): void;
+  // Opens the settings of the selected block.
+  openCard(): void;
   setView(view: View): void;
   // Shows the whole graph.
   fit(): void;

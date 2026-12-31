@@ -84,7 +84,7 @@ export function TopBar({ onRepo, narrow }: { onRepo: () => void; narrow: boolean
         <Popup label="Help" name="help" icon="help" right>
           {() => (
             <ul className="bpop__help">
-              <li>Click a block to select it. Its settings open beside it.</li>
+              <li>Click a block to select it. <b>Show settings</b>, at the top right of the canvas, opens its settings.</li>
               <li>With a block selected, click a block in the list: it goes in right after the selected one. A dim block cannot go there: the list says why.</li>
               <li>To join two blocks, drag from the bottom dot of one to the other.</li>
               <li>To remove a block, click its × or press Delete. To remove a line, right-click it.</li>

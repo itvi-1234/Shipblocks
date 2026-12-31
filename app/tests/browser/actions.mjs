@@ -32,7 +32,7 @@ for (const [width, height, theme] of LOOKS) {
     ok(await p.count('.act-item') === 5 && await p.eval('window.__asked.length') === 0, 'the list finds actions, nothing is sent');
     await shot('list');
     await p.clickSel('.act-item[data-action="docker/build-push-action"]');
-    await loaded('docker/build-push-action', 'v2.1.0');
+    await loaded('docker/build-push-action', 'v2.1.0'); await p.settings();
     const first = await props();
     ok(/^[0-9a-f]{40}$/.test(first.sha) && first.stepId && Object.keys(first.meta.inputs).join() === 'path', 'a click adds the block and loads the newest version');
     await sleep(200);
