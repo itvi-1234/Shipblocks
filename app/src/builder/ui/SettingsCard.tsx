@@ -110,7 +110,8 @@ function LineSettings({ edge }: { edge: Edge }) {
   if (!from || !to) return null;
   return (
     <Shell eyebrow="Line" heading={title(to) + ' runs after ' + title(from)}>
-      <button type="button" className="s-btn s-btn--bad" onClick={() => { actions.disconnect(edge.from, edge.to); focusCanvas(); actions.announce('Line removed.'); }}>Remove line</button>
+      <button type="button" className="s-btn s-btn--bad s-btn--remove" onClick={() => { actions.disconnect(edge.from, edge.to); focusCanvas(); actions.announce('Line removed.'); }}>Remove line</button>
+      <p className="s-help">Or press Enter.</p>
     </Shell>
   );
 }

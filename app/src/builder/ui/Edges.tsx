@@ -42,10 +42,11 @@ const Line = memo(function Line({ edge, d, label, selected, running, onMenu }: L
   const actions = useActions();
   return (
     <g className={'bedge' + (selected ? ' is-selected' : '') + (running ? ' is-play-run' : '')} data-from={edge.from} data-to={edge.to}>
-      <path className="bedge__hit" d={d} tabIndex={0} role="button" aria-haspopup="menu" aria-label={label + '. Enter opens its menu, Delete removes the line.'}
+      <path className="bedge__hit" d={d} tabIndex={0} role="button" aria-haspopup="menu" aria-label={label + '. ' + (selected ? 'Enter or Delete removes the line.' : 'Enter opens its menu, Delete removes the line.')}
         onPointerDown={(e) => { e.stopPropagation(); actions.select({ edge }); }}
         onKeyDown={(e) => {
-          if (e.key === 'Delete' || e.key === 'Backspace') {
+          // A click selects the line, and Enter then removes it.
+          if (e.key === 'Delete' || e.key === 'Backspace' || (e.key === 'Enter' && selected)) {
             e.preventDefault();
             actions.disconnect(edge.from, edge.to);
             focusCanvas();

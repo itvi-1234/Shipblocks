@@ -175,7 +175,9 @@
   background-color: var(--bg-inset); background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px); background-size: 16px 16px;
 }
 .bld__canvas.is-panning { cursor: grabbing; }
-.bld__canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* The canvas gets the focus only from the page, after a line or a block is removed. Tab does not stop
+   here, so a ring would say nothing. */
+:where(.bld__canvas):focus-visible { outline: 0; }
 .bld__world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
 .bld__edges { position: absolute; left: 0; top: 0; width: 10px; height: 10px; max-width: none; overflow: visible; pointer-events: none; }
 .bld__nodes { position: absolute; left: 0; top: 0; }

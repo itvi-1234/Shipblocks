@@ -127,9 +127,11 @@ export function Canvas({ card }: { card: boolean }) {
       // A block or a line that has the focus took the key.
       if (e.defaultPrevented) return;
       if (e.key === 'Escape' && link) { endLink(); actions.announce('Cancelled.'); return; }
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      if (e.key !== 'Delete' && e.key !== 'Backspace' && e.key !== 'Enter') return;
       const s = store.getState().sel, at = document.activeElement;
       if (!s || !('edge' in s) || (at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName))) return;
+      // On a button or a link, Enter presses it.
+      if (e.key === 'Enter' && at?.closest('button, a, summary, dialog, [role="button"], [role="menu"], [role="separator"]')) return;
       e.preventDefault();
       actions.disconnect(s.edge.from, s.edge.to);
       canvas.current?.focus({ preventScroll: true });

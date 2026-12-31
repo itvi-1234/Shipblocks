@@ -33,6 +33,14 @@ await builderTest('edge', async (p, ok) => {
   ok(!(await p.shown('.bmenu')) && await lines() === n - 1, 'Remove line removes it and closes the menu');
   ok((await p.saved()).edges.length === n - 1, 'the saved graph has one line less');
 
+  // A click on a line, then Enter: the line is gone.
+  {
+    const was = await lines(), at = await p.eval(`(()=>{const h=[...document.querySelectorAll('.bedge__hit')].at(-1),q=h.getPointAtLength(h.getTotalLength()/2),m=h.getScreenCTM();return{x:q.x*m.a+m.e,y:q.y*m.d+m.f}})()`);
+    await p.click(at.x, at.y); await sleep(200);
+    ok(await p.eval(`getComputedStyle(document.querySelector('.s-btn--remove')).fontWeight`) === '700', 'Remove line is bold'); await p.shot('edge-line');
+    await p.key('Enter', 'Enter', 13); await sleep(200);
+    ok(await lines() === was - 1 && !await p.count('.s-shell'), 'Enter removes the selected line'); ok(await p.eval(`document.activeElement?.matches('[data-canvas]:focus-visible') && getComputedStyle(document.activeElement).outlineStyle`) === 'none', 'and no ring comes around the canvas'); await p.clickSel('[data-undo]'); await sleep(200);
+  }
   m = await mid(0);
   await rightClick(m);
   const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 };
