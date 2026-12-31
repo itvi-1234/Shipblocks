@@ -249,7 +249,7 @@ export function Canvas({ card }: { card: boolean }) {
       drawAt(d.id, d.orig);
       actions.moveNode(d.id, d.at.x, d.at.y);
     } else if (d.kind === 'move') {
-      // The settings card may have opened over the block: move the view so it can be seen.
+      // Move the view so the whole block can be seen.
       actions.goTo(d.id);
     } else if (d.kind === 'pan' && !d.moved) {
       actions.select(null);
@@ -288,7 +288,7 @@ export function Canvas({ card }: { card: boolean }) {
       e.preventDefault();
       if (link) return;
       actions.select({ node: n.id });
-      actions.reveal(n.id);
+      actions.openCard();
       focusSettings();
     } else if (e.key === 'Escape' && sel && !link) { e.preventDefault(); actions.select(null); }
   }

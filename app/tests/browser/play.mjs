@@ -81,7 +81,7 @@ await builderTest('play', async (p, ok) => {
   ok(/default branch, main/.test(await now(p)), 'a pull request tests and does not publish');
 
   // Any change of the blocks ends the preview.
-  await p.pick('n3');
+  await p.pick('n3', false);
   await p.key('Delete', 'Delete', 46);
   ok(await p.count('[class*="is-play-"]') === 0 && await p.count('.plog') === 0, 'a change of the blocks clears the preview');
 }, { width: 1366, height: 768 });

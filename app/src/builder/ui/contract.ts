@@ -24,6 +24,8 @@ export interface BuilderState {
   // compile(graph), made again after every change of the graph.
   result: CompileResult;
   sel: Selection;
+  // Are the settings of the selected block open? Another selection closes them.
+  card: boolean;
   view: View;
   // The path of the open file in result.files.
   file: string;
@@ -51,6 +53,8 @@ export interface BuilderActions {
   // Keeps the versions of actions that were looked up: block id -> all its versions. Not a step of undo.
   setPins(pins: Record<string, Record<string, Pin>>): void;
   select(sel: Selection): void;
+  // Opens the settings of the selected block.
+  openCard(): void;
   setView(view: View): void;
   // Shows the whole graph.
   fit(): void;

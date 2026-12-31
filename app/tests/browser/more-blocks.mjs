@@ -19,7 +19,7 @@ const fake = `(() => {
 
 await builderTest('more-blocks', async (p, ok) => {
   const code = () => p.eval(`[...document.querySelectorAll('#bpart-yaml pre')].map((e) => e.textContent).join('\\n')`);
-  const add = async (type) => { await p.eval(`(()=>{const s=document.querySelector('.bpal__scroll'); const g=document.querySelector('[data-type="${type}"]').closest('.bpal__group').querySelector('.bpal__fold'); if(g.getAttribute('aria-expanded')==='false') g.click(); return 1})()`); await sleep(80); await p.clickSel(`[data-type="${type}"]`); await p.move(700, 5); await sleep(250); };
+  const add = async (type) => { await p.eval(`(()=>{const s=document.querySelector('.bpal__scroll'); const g=document.querySelector('[data-type="${type}"]').closest('.bpal__group').querySelector('.bpal__fold'); if(g.getAttribute('aria-expanded')==='false') g.click(); return 1})()`); await sleep(80); await p.clickSel(`[data-type="${type}"]`); await p.move(700, 5); await sleep(250); await p.settings(); };
   const last = () => p.eval(`document.querySelector('.bnode.is-selected')?.dataset.id ?? ''`);
 
   const fits = await p.eval(`(()=>{const s=document.querySelector('.bpal__scroll'); return s.scrollHeight - s.clientHeight})()`);

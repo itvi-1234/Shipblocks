@@ -116,7 +116,9 @@ export async function pageTest(name, path, fn, { fake, quiet, ...size } = {}) {
       size: async (width, height) => { await p.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await sleep(300); },
       saved: () => p.eval(`JSON.parse(localStorage.getItem('${STORE}')||'null')`),
       // Clicks a block's title.
-      async pick(id) { const r = await p.r(`.bnode[data-id="${id}"] .bnode__title`); if (!r) throw new Error('no block ' + id); await p.click(r.cx, r.cy); await sleep(200); },
+      async pick(id, open = true) { const r = await p.r(`.bnode[data-id="${id}"] .bnode__title`); if (!r) throw new Error('no block ' + id); await p.click(r.cx, r.cy); await sleep(200); if (open) await p.settings(); },
+      // Opens the settings of the selected block.
+      async settings() { if (await p.count('[data-open-settings]')) { await p.clickSel('[data-open-settings]'); await sleep(200); } },
       // Clicks the first button whose text or label starts with this.
       async press(label) {
         const at = await p.eval(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.getClientRects().length && ((b.textContent||'').trim().startsWith(${JSON.stringify(label)})||(b.getAttribute('aria-label')||'').startsWith(${JSON.stringify(label)}))); if(!b) return null; b.scrollIntoView({block:'nearest',behavior:'instant'}); const r=b.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);

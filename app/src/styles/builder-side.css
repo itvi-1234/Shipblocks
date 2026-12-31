@@ -29,6 +29,11 @@
 .s-link--bad { color: var(--error); }
 
 /* ---------- settings card ---------- */
+.s-open { position: absolute; z-index: 6; top: 12px; right: 12px; background: var(--bg-panel); box-shadow: 0 8px 24px -12px rgb(0 0 0 / .5); }
+.s-open, .s-open:hover { font-weight: 500; color: var(--accent-text); border-color: var(--accent); }
+/* Bold for a moment, once, each time a block is selected: the button is made new for each block. */
+@media (prefers-reduced-motion: no-preference) { .s-open { animation: s-open-bold .6s ease-out 1; } }
+@keyframes s-open-bold { 0%, 60% { font-weight: 800; border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); } }
 .s-shell {
   position: absolute; z-index: 6; top: 12px; right: 12px; width: 340px; max-width: calc(100% - 24px); max-height: calc(100% - 24px);
   display: flex; flex-direction: column; overflow: hidden; cursor: auto; font-size: 13px; line-height: 1.5; color: var(--text);

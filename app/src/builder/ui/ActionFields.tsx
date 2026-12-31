@@ -26,6 +26,16 @@ function focusId(id: string): void { document.getElementById(id)?.focus({ preven
 
 export function actionProps(n: GraphNode): ActionProps { return propsOf(n) as ActionProps; }
 
+// Loads an action that was picked in the blocks list, also while the settings are closed.
+export function PickedAction({ id, loads }: { id: string; loads: Loads }) {
+  const asked = (): string => nextPick(id), picked = useSyncExternalStore(onPick, asked, asked);
+  useEffect(() => {
+    const action = picked && takePick(id);
+    if (action) void loads.pick(id, action);
+  }, [id, picked]);
+  return null;
+}
+
 export function ActionFields({ node, loads }: { node: GraphNode; loads: Loads }) {
   const actions = useActions();
   const p = actionProps(node), id = node.id;
@@ -37,13 +47,6 @@ export function ActionFields({ node, loads }: { node: GraphNode; loads: Loads })
   const waiting = !s.loading && s.draft !== null && s.draft.trim() !== '' && s.draft.trim() !== saved;
   const note = waiting && p.meta ? 'The block still uses ' + saved + '.' : '';
   const busy = s.loading !== '' && (s.draft === null || actionText(parseActionRef(s.draft)) === s.loading);
-
-  // An action picked in the blocks list.
-  const asked = (): string => nextPick(id), picked = useSyncExternalStore(onPick, asked, asked);
-  useEffect(() => {
-    const action = picked && takePick(id);
-    if (action) void loads.pick(id, action);
-  }, [picked]);
 
   // A new value replaces the old one in its place; no value takes the input out.
   const setWith = (key: string, v: string | null): void => {
