@@ -9,7 +9,7 @@ await pageTest('pages', '', async (p, ok) => {
       await p.goto(SITE + '/' + page);
       await p.theme(theme);
       const bad = await p.eval(`(()=>{const nav=[...document.querySelectorAll('.topbar a, .topbar button')].filter((e)=>e.getClientRects().length).map((e)=>e.getBoundingClientRect());
-        return [document.documentElement.scrollWidth>innerWidth&&'sideways scroll', nav.some((r)=>r.right>innerWidth||r.left<0)&&'cut off', nav.some((r,i)=>i&&r.left<nav[i-1].right-1)&&'on top of each other', document.querySelectorAll('.nav a').length!==4&&'links'].filter(Boolean).join(', ')})()`);
+        return [document.documentElement.scrollWidth>innerWidth&&'sideways scroll', nav.some((r)=>r.right>innerWidth||r.left<0)&&'cut off', nav.some((r,i)=>i&&r.left<nav[i-1].right-1)&&'on top of each other', document.querySelectorAll('.nav a').length!==5&&'links'].filter(Boolean).join(', ')})()`);
       ok(!bad, width + ' ' + (page || 'home') + ': the top bar fits ' + bad);
     }
   }

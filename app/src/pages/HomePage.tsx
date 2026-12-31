@@ -17,6 +17,7 @@ const CARDS: Card[] = [
 
 const TOOLS = [
   { path: 'builder.html#start=repo', title: 'Start from a repo', text: 'Paste a GitHub link. Get blocks that fit your project.', go: 'Open the builder' },
+  { path: 'labs.html', title: 'Learn with labs', text: 'Small steps, then a task. The page checks your answer.', go: 'Open the labs' },
   { path: 'check.html', title: 'Check a workflow', text: 'Paste your file. See what is risky and fix it.', go: 'Check a file' },
   { path: 'errors.html', title: 'Explain an error', text: 'Paste the log of a failed run. See what went wrong.', go: 'Paste a log' },
 ];
@@ -82,7 +83,7 @@ export function HomePage() {
             <h2 id="tools">Tools</h2>
             <p>No sign-in</p>
           </div>
-          <ul className="cards cards--3 is-in" role="list">
+          <ul className="cards is-in" role="list">
             {TOOLS.map((t) => (
               <li key={t.path}>
                 <a className="card" href={url(t.path)}>

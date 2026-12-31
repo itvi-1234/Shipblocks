@@ -1,7 +1,9 @@
 // Every page of the site. "file" is the path of the HTML file in dist/,
 // so the URLs stay the same as before: index.html, builder.html, guides/<reg>.html.
 
-export type RouteKind = 'home' | 'builder' | 'guide' | 'tool';
+import { labFile, OPEN_LABS } from './labs/list.ts';
+
+export type RouteKind = 'home' | 'builder' | 'guide' | 'tool' | 'labs' | 'lab';
 
 export type Route = {
   id: string;
@@ -56,6 +58,20 @@ export const routes: Route[] = [
     title: 'Explain a GitHub Actions publish error · shipblocks',
     description: 'Paste the log of a failed npm, PyPI, Maven Central, crates.io or Go publish run on GitHub Actions, and see what went wrong and how to fix it. The log stays in your browser.',
   },
+  {
+    id: 'labs',
+    kind: 'labs',
+    file: 'labs.html',
+    title: 'GitHub Actions labs · shipblocks',
+    description: 'Short labs for GitHub Actions. Learn one idea, then build or repair a workflow. The page checks your answer in your browser.',
+  },
+  ...OPEN_LABS.map((l): Route => ({
+    id: 'lab-' + l.id,
+    kind: 'lab',
+    file: labFile(l.id),
+    title: l.title + (l.title.endsWith('?') ? ' ' : ': ') + 'GitHub Actions lab · shipblocks',
+    description: l.idea + ' A GitHub Actions lab of about ' + l.minutes + ' minutes that checks your answer in your browser.',
+  })),
   ...GUIDES.map((g): Route => ({
     id: 'guide-' + g.registry,
     kind: 'guide',

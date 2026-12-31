@@ -1,0 +1,25 @@
+/* The list of labs. */
+.labs { padding-top: clamp(24px, 4vw, 48px); padding-bottom: 40px; }
+.labs__head h1 { margin: 0 0 12px; font-size: var(--text-h1); font-weight: 600; line-height: 1.1; letter-spacing: -.025em; }
+.labs__level { margin-top: 40px; }
+.labs__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 14px; }
+.labs__title h2 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -.015em; }
+.labs__title p { margin: 0; font-size: var(--text-small); color: var(--text-muted); }
+.labs__badge { margin-left: auto; font-size: 12.5px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.labs__badge.is-done { padding: 2px 10px; font-weight: 600; color: var(--ok); background: var(--tint-ok); border-radius: 999px; }
+.labs__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.labs__grid li { display: flex; margin: 0; }
+.labs__card { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 16px 18px; color: var(--text); text-decoration: none; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-card); }
+/* Not open yet: no link, so nothing happens on hover. */
+.labs__card.is-locked { background: transparent; border-style: dashed; cursor: default; }
+.labs__card.is-locked h3 { color: var(--text-muted); }
+.labs__lock { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); }
+.labs__card:not(.is-locked):hover { border-color: var(--accent); }
+.labs__card h3 { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.35; }
+.labs__card p { margin: 0; font-size: var(--text-small); line-height: 1.5; color: var(--text-muted); }
+.labs__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: auto; padding-top: 8px; font-size: 12px; color: var(--text-faint); }
+.labs__state { margin-left: auto; }
+.labs__state.is-started { color: var(--warn); }
+.labs__state.is-passed, .labs__state.is-helped { font-weight: 600; color: var(--ok); }
+.labs__note { margin: 32px 0 0; font-size: var(--text-small); color: var(--text-muted); }
+@media (max-width: 559px) { .labs__badge { margin-left: 0; } }

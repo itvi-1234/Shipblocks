@@ -9,6 +9,7 @@ type NavLink = { label: string; path: string; active: (r: Route) => boolean };
 const NAV: NavLink[] = [
   { label: 'Guides', path: 'guides/npm.html', active: (r) => r.kind === 'guide' },
   { label: 'Builder', path: 'builder.html', active: (r) => r.kind === 'builder' },
+  { label: 'Labs', path: 'labs.html', active: (r) => r.kind === 'labs' },
   { label: 'Check', path: 'check.html', active: (r) => r.id === 'check' },
   { label: 'Errors', path: 'errors.html', active: (r) => r.id === 'errors' },
 ];
