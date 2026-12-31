@@ -7,10 +7,15 @@ import { CopyButton } from './ActionFields.tsx';
 import { useBeforeCopy } from './before-copy.tsx';
 import { SetupButton } from './SetupButton.tsx';
 import type { BuilderState } from './contract.ts';
+import { editKey, OWN_FILE } from './edits.ts';
 import { Glyph } from './Fields.tsx';
-import { useActions, useBuilder } from './useBuilder.ts';
+import { EditNote, FileEditor, useEditChecks } from './FileEditor.tsx';
+import type { Jump } from './FileEditor.tsx';
+import { onlyStart } from './store.ts';
+import { useActions, useBuilder, useFiles } from './useBuilder.ts';
 
 const SIZE_KEY = 'flowshelf-builder-yaml';
+const NONE: OutFile[] = [];
 const MIN_W = 280, MAX_W = 900, STEP = 24;
 
 // At most a bit over half of the window, and 400px stay for the canvas beside the blocks list (216px).
@@ -40,11 +45,13 @@ const pickMarks = (s: BuilderState): Span[] | undefined => s.play && !s.play.don
 const pickSel = (s: BuilderState): string => s.sel && 'node' in s.sel ? s.sel.node : '';
 const tabId = (path: string): string => 'yaml-tab-' + path.replace(/[^A-Za-z0-9_-]/g, '-');
 
-// show: another page opens and closes the panel, and its size is not kept.
+// show: another page opens and closes the panel, and its size is not kept. Its files are read only.
 export function YamlPanel({ beside = 0, show }: { beside?: number; show?: boolean }) {
   const actions = useActions(), { ask, dialog } = useBeforeCopy();
-  const result = useBuilder((s) => s.result), chosen = useBuilder((s) => s.file), sel = useBuilder(pickSel);
-  const files = result.files;
+  const made = useBuilder((s) => s.result), result = useFiles(), chosen = useBuilder((s) => s.file), sel = useBuilder(pickSel);
+  // An empty page has a place to paste a file.
+  const canEdit = show === undefined, blank = useBuilder((s) => canEdit && !s.edits.main && onlyStart(s.graph));
+  const files = blank ? NONE : result.files;
   const file = files.find((f) => f.path === chosen) ?? files.find((f) => f.main) ?? files[0];
   // Text for a file the user already has, such as pom.xml.
   const into = file?.into, what = into ? 'the text for your ' + into : 'the file';
@@ -53,6 +60,13 @@ export function YamlPanel({ beside = 0, show }: { beside?: number; show?: boolea
   // The run in which the user scrolled or picked a file: the panel stays there until the next Play.
   const [free, setFree] = useState(0);
   const following = !!marks && free !== run;
+
+  // The file that is open as text to change.
+  const [editing, setEditing] = useState(''), [jump, setJump] = useState<Jump>({ line: 1, n: 0 }), editBtn = useRef<HTMLButtonElement>(null);
+  const isEditing = canEdit && !!file && editing === editKey(file);
+  useEditChecks(files);
+  const edit = (line: number, pick = false): void => { if (file) { setJump({ line, n: jump.n + 1, pick }); setEditing(editKey(file)); } };
+  const done = (): void => { setEditing(''); editBtn.current?.focus(); };
 
   const [size, setSize] = useState<Size>(() => ({ w: startWidth(), open: show ?? true }));
   const [dragging, setDragging] = useState(false);
@@ -133,6 +147,8 @@ export function YamlPanel({ beside = 0, show }: { beside?: number; show?: boolea
           onClick={() => change({ ...size, open: !size.open })}><Glyph name={size.open ? 'right' : 'left'} /></button>
         <span className="y-side" aria-hidden="true">YAML</span>
         <span className="y-path" title={file?.path}>{into ? 'Text for your ' + into : file ? file.path : 'No file yet'}</span>
+        {canEdit ? <button type="button" className={'s-btn s-btn--small' + (isEditing ? ' s-btn--main' : '')} ref={editBtn} disabled={!file} data-edit="" aria-label={(isEditing ? 'Stop editing ' : 'Edit ') + what} title={isEditing ? 'Your changes are kept' : 'Change this file by hand'}
+          onClick={() => (isEditing ? done() : edit(firstLine()))}>{isEditing ? 'Done' : 'Edit'}</button> : null}
         <SetupButton className="s-btn s-btn--small" />
         <CopyButton text={file?.text ?? ''} label={'Copy ' + what} disabled={!file} ask={(go) => ask(file, 'Copy', go)} next={into && 'Put it inside your ' + into + '.'} />
         <button type="button" className="s-btn s-btn--small" disabled={!file} aria-label={'Download ' + what} title={into && 'Download ' + what} onClick={() => { if (file) ask(file, 'Download', () => download(file)); }}><Glyph name="download" /><span className="y-word">Download</span></button>
@@ -142,14 +158,22 @@ export function YamlPanel({ beside = 0, show }: { beside?: number; show?: boolea
         <div className="y-tabs" role="tablist" aria-label="Files" onKeyDown={onTabKey}>
           {files.map((f) => (
             <button key={f.path} type="button" role="tab" id={tabId(f.path)} title={f.path} aria-selected={f === file} aria-controls="yaml-code" tabIndex={f === file ? 0 : -1}
-              onClick={() => { setFree(run); actions.setFile(f.path); }}>{baseName(f.path)}{f.into ? <>{' '}<span className="y-into">in {f.into}</span></> : null}</button>
+              onClick={() => { setFree(run); actions.setFile(f.path); }}>{baseName(f.path)}{f.edited ? <span className="y-mark" title="You changed this file"><span className="sr-only"> (changed by you)</span></span> : null}{f.into ? <>{' '}<span className="y-into">in {f.into}</span></> : null}</button>
           ))}
         </div>
       ) : null}
       {into ? <p className="y-note" id="yaml-note">Do not add this as a file. Put the text inside your <b>{into}</b>. Its first lines say where.</p> : null}
-      {file ? <Code file={file} sel={sel} spans={spans} running={!!marks} follow={!marks || following} onScroll={() => { if (marks) setFree(run); }} /> : <p className="y-none">Join blocks to Start to make a file.</p>}
+      {file?.edited ? <EditNote key={editKey(file)} file={file} made={made.files.find((f) => f.path === file.path)?.text ?? ''} goTo={(line) => edit(line, true)} /> : null}
+      {isEditing || (canEdit && !file) ? <FileEditor file={file ?? OWN_FILE} jump={jump} onDone={done} onText={() => setEditing(editKey(file ?? OWN_FILE))} />
+        : file ? <Code file={file} sel={sel} spans={file.edited ? undefined : spans} running={!!marks} follow={!marks || following} onScroll={() => { if (marks) setFree(run); }} /> : <p className="y-none">Join blocks to Start to make a file.</p>}
     </section>
   );
+}
+
+// The first line of the file on screen, so the text to change opens at the same place.
+function firstLine(): number {
+  const pre = document.getElementById('yaml-code'), top = pre?.getBoundingClientRect().top ?? 0;
+  return Math.max(0, [...(pre?.querySelectorAll('.y-line') ?? [])].findIndex((l) => l.getBoundingClientRect().bottom > top + 12)) + 1;
 }
 
 interface CodeProps { file: OutFile; sel: string; spans: Span[] | undefined; running: boolean; follow: boolean; onScroll: () => void }

@@ -3,6 +3,8 @@
 import type { Builder, CompileResult, Edge, Graph, GraphNode } from '../core/compile.ts';
 import { withoutPins } from '../core/more-blocks.ts';
 import type { BuilderActions, BuilderState, BuilderStore, Selection, View } from './contract.ts';
+import { editKey, MAX_EDIT, OWN_FILE, readEdits, rebase } from './edits.ts';
+import type { Edits } from './edits.ts';
 
 // The keys in the browser's storage keep the first name of the site, so saved blocks are not lost.
 export const STORE_KEY = 'flowshelf-builder-v1';
@@ -48,6 +50,8 @@ export function sameSel(a: Selection, b: Selection): boolean {
 function andList(xs: string[]): string {
   return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs[0] || '';
 }
+// An empty page: its file has no jobs yet.
+export function onlyStart(g: Graph): boolean { return g.nodes.every((n) => n.type === 'start'); }
 function isObj(x: unknown): x is Record<string, unknown> { return !!x && typeof x === 'object' && !Array.isArray(x); }
 function overlaps(a: GraphNode, b: GraphNode): boolean { return Math.abs(a.x - b.x) < NODE_W && Math.abs(a.y - b.y) < NODE_H; }
 // Two blocks are too close: they cover each other, or the dots between them touch.
@@ -72,15 +76,18 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
   let lastId = 0;
   // Undo and redo. A graph in the state is never changed in place, so the old ones are kept as they
   // are. dx, dy: how far the change moved every block (see keepInside). all: it replaced all blocks.
-  interface Step { graph: Graph; dx: number; dy: number; all: boolean }
+  interface Step { graph: Graph; edits: Edits; dx: number; dy: number; all: boolean }
   const past: Step[] = [], future: Step[] = [];
   let last = { key: '', at: 0 }, shift = { x: 0, y: 0 };
 
   // ---------- saving ----------
-  function save(graph: Graph): boolean {
+  function pack(graph: Graph, edits: Edits): Record<string, unknown> {
+    return { layout: LAYOUT, nodes: graph.nodes, edges: graph.edges, ...(Object.keys(edits).length ? { edits } : {}) };
+  }
+  function save(graph: Graph, edits: Edits): boolean {
     if (!storage) return false;
     try {
-      storage.setItem(STORE_KEY, JSON.stringify({ layout: LAYOUT, nodes: graph.nodes, edges: graph.edges }));
+      storage.setItem(STORE_KEY, JSON.stringify(pack(graph, edits)));
       return true;
     } catch { return false; }
   }
@@ -130,12 +137,12 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
   }
 
   function first(): BuilderState {
-    let raw: string | null = null, graph: Graph | null = null, result: CompileResult | null = null, lost = false;
+    let raw: string | null = null, graph: Graph | null = null, result: CompileResult | null = null, lost = false, edits: Edits = {};
     try { raw = storage ? storage.getItem(STORE_KEY) : null; } catch { raw = null; }
     if (raw) {
       try {
         ({ graph, lost } = read(raw));
-        if (graph) result = B.compile(graph);
+        if (graph) { result = B.compile(graph); edits = readEdits((JSON.parse(raw) as { edits?: unknown }).edits); }
       } catch { graph = null; lost = true; }
     }
     let text = '', kept = true;
@@ -148,9 +155,9 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
     else graph = template(FIRST_TEMPLATE);
     result ??= B.compile(graph);
     return {
-      graph, result, sel: null, card: false, view: { x: 0, y: 0, zoom: 1 }, file: result.files[0]?.path ?? '',
+      graph, result, edits, checks: {}, sel: null, card: false, view: { x: 0, y: 0, zoom: 1 }, file: result.files[0]?.path ?? '',
       // Without a copy of the old save, wait for the user's first change before replacing it.
-      saved: kept ? save(graph) : false,
+      saved: kept ? save(graph, edits) : false,
       toast: text ? { id: ++toastId, text } : null, ask: null, play: null, canUndo: false, canRedo: false,
     };
   }
@@ -173,7 +180,7 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
   function remember(key = '', all = false): void {
     const now = Date.now(), before = past[past.length - 1];
     if (key && before && key === last.key && now - last.at < SAME_STEP) { before.dx += shift.x; before.dy += shift.y; }
-    else past.push({ graph: state.graph, dx: shift.x, dy: shift.y, all });
+    else past.push({ graph: state.graph, edits: state.edits, dx: shift.x, dy: shift.y, all });
     if (past.length > MAX_STEPS) past.shift();
     future.length = 0;
     shift = { x: 0, y: 0 };
@@ -184,7 +191,7 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
     const step = (by < 0 ? past : future).pop();
     if (!step) { say(by < 0 ? 'Nothing to undo.' : 'Nothing to redo.'); return; }
     const was = state.graph, { graph } = step, dx = step.dx * by, dy = step.dy * by, v = state.view, sel = state.sel;
-    (by < 0 ? future : past).push({ ...step, graph: was });
+    (by < 0 ? future : past).push({ ...step, graph: was, edits: state.edits });
     last = { key: '', at: 0 };
     const keep = !!sel && ('node' in sel ? !!node(sel.node, graph) : graph.edges.some((e) => e.from === sel.edge.from && e.to === sel.edge.to));
     let view: View;
@@ -195,7 +202,7 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
       const n = graph.nodes.find((o) => { const old = node(o.id, was); return !old || old.x + dx !== o.x || old.y + dy !== o.y || old.props !== o.props; });
       if (n) view = reveal(n, view);
     }
-    apply(graph, { view, sel: keep ? sel : null, ...(step.all ? { file: '' } : {}), ask: null });
+    apply(graph, { edits: step.edits, view, sel: keep ? sel : null, ...(step.all ? { file: '' } : {}), ask: null });
     say(by < 0 ? 'Undone.' : 'Done again.');
     // The settings or the block that had the focus may be gone.
     if (sel && !keep) tell({ kind: 'focus', id: null, show: false });
@@ -214,12 +221,12 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
       const was = state.result.files.findIndex((f) => f.path === file);
       file = (files[was] ?? files[0])?.path ?? '';
     }
-    set({ graph, result, saved: save(graph), play: null, canUndo: past.length > 0, canRedo: future.length > 0, ...patch, file });
+    set({ graph, result, saved: save(graph, patch.edits ?? state.edits), play: null, canUndo: past.length > 0, canRedo: future.length > 0, ...patch, file });
   }
   // A change of places only: the files stay as they are.
   function moved(graph: Graph, patch: Partial<BuilderState> = {}, key = ''): void {
     remember(key);
-    set({ graph, saved: save(graph), play: null, canUndo: true, canRedo: false, ...patch });
+    set({ graph, saved: save(graph, state.edits), play: null, canUndo: true, canRedo: false, ...patch });
   }
 
   // ---------- places ----------
@@ -380,10 +387,17 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
     say('Line removed.');
   }
 
-  function replaceAll(graph: Graph, sel: Selection): void {
+  function replaceAll(graph: Graph, sel: Selection, edits: Edits = {}): void {
     auto = whole(graph, !!sel);
-    commit(graph, { sel, view: auto, file: '', ask: null }, '', true);
+    commit(graph, { edits, sel, view: auto, file: '', ask: null }, '', true);
   }
+
+  // A change of a file by hand: the blocks stay as they are.
+  function setEdits(edits: Edits, key: string): void {
+    remember(key);
+    set({ edits, saved: save(state.graph, edits), canUndo: true, canRedo: false });
+  }
+  function drop(key: string, step: string): void { setEdits(Object.fromEntries(Object.entries(state.edits).filter(([k]) => k !== key)), step); }
 
   const actions: BuilderActions = {
     addNode, removeNode, connect, disconnect, toast,
@@ -402,7 +416,8 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
     },
     setPins(pins) {
       const nodes = state.graph.nodes.map((n) => (Object.hasOwn(pins, n.id) ? { ...n, props: { ...(isObj(n.props) ? n.props : {}), pins: pins[n.id] } } : n));
-      apply({ nodes, edges: state.graph.edges }, {});
+      const graph = { nodes, edges: state.graph.edges };
+      apply(graph, Object.keys(state.edits).length ? { edits: rebase(state.edits, state.result, B.compile(graph)) } : {});
     },
     undo() { travel(-1); },
     redo() { travel(1); },
@@ -425,6 +440,16 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
       if (view && view !== state.view) set({ view });
     },
     setFile(path) { if (state.result.files.some((f) => f.path === path)) set({ file: path }); },
+    editFile(key, text) {
+      const f = state.result.files.find((x) => editKey(x) === key) ?? (key === 'main' ? OWN_FILE : undefined), was = state.edits[key];
+      if (!f || text === (was?.text ?? f.text)) return;
+      if (text.length > MAX_EDIT) { toast('This text is too long for a file here.'); return; }
+      // An empty page has no file of its own.
+      if (text === f.text || (!text && key === 'main' && onlyStart(state.graph))) { drop(key, 'edit ' + key); return; }
+      setEdits({ ...state.edits, [key]: { text, base: was?.base ?? f.text } }, 'edit ' + key);
+    },
+    dropEdit(key) { if (Object.hasOwn(state.edits, key)) drop(key, ''); },
+    setCheck(key, text, problems) { set({ checks: { ...state.checks, [key]: { text, problems } } }); },
     loadTemplate(key) {
       const t = B.TEMPLATES[key];
       if (!t) return;
@@ -435,13 +460,18 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
       // The same checks as for a saved graph: it can come from a link or a pasted file.
       const { graph: g, lost } = read(JSON.stringify({ ...given, layout: LAYOUT }));
       if (!g) { toast('These blocks could not be read.'); return; }
-      const ids = new Map(g.nodes.map((n) => [n.id, newId()]));
-      replaceAll({
-        // A version from somebody else is not used: it is looked up again.
-        nodes: g.nodes.map((n) => ({ ...n, id: ids.get(n.id)!, props: withoutPins(n.props) })),
-        edges: g.edges.map((e) => ({ from: ids.get(e.from)!, to: ids.get(e.to)! })),
-      }, null);
+      // A version from somebody else is not used: it is looked up again.
+      const fresh = renew(g);
+      replaceAll({ nodes: fresh.nodes.map((n) => ({ ...n, props: withoutPins(n.props) })), edges: fresh.edges }, null);
       toast(text + (lost ? ' Some blocks could not be read, so they are not shown.' : ''));
+    },
+    showFile(text, given, lost) {
+      const { graph: g } = read(JSON.stringify({ ...given, layout: LAYOUT }));
+      if (!g) { toast('These blocks could not be read.'); return; }
+      const fresh = renew(g), graph = { nodes: fresh.nodes.map((n) => ({ ...n, props: withoutPins(n.props) })), edges: fresh.edges };
+      const base = B.compile(graph).files.find((f) => f.main)?.text ?? '';
+      replaceAll(graph, null, { ...state.edits, main: { text, base, shown: lost } });
+      toast('Blocks made from your file. Undo brings the old ones back.');
     },
     clear() {
       const n: GraphNode = { id: newId(), type: 'start', x: 40, y: 40, props: {} };
@@ -459,6 +489,12 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
     ask(ask) { set({ ask }); if (ask) say(ask.text); },
     setPlay(play) { if (play !== state.play) set({ play }); },
   };
+  // The same blocks with ids that were not used yet.
+  function renew(g: Graph): Graph {
+    const ids = new Map(g.nodes.map((n) => [n.id, newId()]));
+    return { nodes: g.nodes.map((n) => ({ ...n, id: ids.get(n.id)! })), edges: g.edges.map((e) => ({ from: ids.get(e.from)!, to: ids.get(e.to)! })) };
+  }
+
   function inside(g: Graph): [Graph, Partial<BuilderState>] {
     const { graph, view } = keepInside(g, state.view);
     return [graph, view === state.view ? {} : { view }];

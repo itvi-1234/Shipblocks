@@ -4,10 +4,10 @@ import { createPortal } from 'react-dom';
 import { PUBLISH } from '../core/builder.ts';
 import { Checklist } from '../share/Checklist.tsx';
 import { makeChecklist } from '../share/checklist.ts';
-import { useBuilder } from './useBuilder.ts';
+import { useBuilder, useFiles } from './useBuilder.ts';
 
 export function SetupButton({ className, children }: { className: string; children?: string }) {
-  const graph = useBuilder((s) => s.graph), result = useBuilder((s) => s.result);
+  const graph = useBuilder((s) => s.graph), result = useFiles();
   const [open, setOpen] = useState(false), btn = useRef<HTMLButtonElement>(null);
   const steps = useMemo(() => makeChecklist(graph, result, null, PUBLISH).items.length, [graph, result]);
   const n = result.files.filter((f) => !f.into).length;

@@ -154,8 +154,8 @@ export type Level = 'error' | 'warn' | 'info';
 export type ProblemCode = 'secret' | 'publish-order' | 'no-publish-event' | 'invalid-yaml-value' | 'idle-job';
 export interface Problem { level: Level; text: string; node: string | null; code?: ProblemCode }
 // into: not a file of its own. Its text goes inside this file of the user's repository, and path
-// is only its name.
-export interface OutFile { path: string; lang: string; text: string; main?: boolean; into?: string }
+// is only its name. edited: the user changed the text by hand.
+export interface OutFile { path: string; lang: string; text: string; main?: boolean; into?: string; edited?: boolean }
 // The line ranges a block made: 0-based, `to` not included. step: where its step starts,
 // on the first block of a job (whose range also holds the job's own lines).
 export interface Span { file: string; from: number; to: number; step?: number }
