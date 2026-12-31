@@ -1,5 +1,6 @@
 // The shapes the parts of the builder page share. Types only: nothing here runs.
 import type { CompileResult, Edge, Graph, Pin, Span } from '../core/types.ts';
+import type { EventId } from '../play/events.ts';
 
 export type Selection = { node: string } | { edge: Edge } | null;
 export interface View { x: number; y: number; zoom: number }
@@ -10,6 +11,9 @@ export interface PlayState {
   status: Record<string, PlayStatus>;
   done: boolean;
   text: string;
+  // What the preview played: the event, and if the tests were made to fail.
+  event?: EventId;
+  fail?: boolean;
   // Another number for each press of Play.
   run?: number;
   // The lines of the file that run now, the newest block first.

@@ -1,10 +1,12 @@
-// The builder: a full screen app. Blocks on the left, the canvas in the middle, the files on the
+// The builder: a full screen app, or a part of a lab page. Blocks on the left, the canvas in the middle, the files on the
 // right. On a narrow screen these are three tabs.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { builder } from '../core/builder.ts';
+import type { BlockType } from '../core/types.ts';
 import { createStore } from './store.ts';
 import type { AppStore, StorageLike } from './store.ts';
-import { BuilderContext, useBuilder, useStore } from './useBuilder.ts';
+import { BuilderContext, useActions, useBuilder, useStore } from './useBuilder.ts';
+import { PlayControls } from '../play/PlayControls.tsx';
 import { PlayLog } from '../play/PlayLog.tsx';
 import { PlayerProvider } from '../play/player.tsx';
 import { RepoStart } from '../repo/RepoStart.tsx';
@@ -46,14 +48,37 @@ export function BuilderApp() {
   return <BuilderContext value={theStore()}><PlayerProvider><Page /></PlayerProvider></BuilderContext>;
 }
 
-function Page() {
+// The builder inside another page, with blocks of its own. beside: the width of what is next to it.
+// file: is the panel with the file open? only: the blocks the list shows at first.
+export interface Inner { beside: number; file: boolean; only?: readonly BlockType[] }
+export function InnerBuilder({ store, ...inner }: Inner & { store: AppStore }) {
+  return <BuilderContext value={store}><PlayerProvider><Page inner={inner} /></PlayerProvider></BuilderContext>;
+}
+
+// The bar of a builder inside another page: that page has the logo and the menus.
+function InnerBar() {
+  const actions = useActions();
+  return (
+    <div className="btop btop--inner">
+      <div className="btop__tools">
+        <UndoButtons />
+        <button className="bbtn bbtn--icon" type="button" aria-label="Line up" title="Put the blocks in neat rows" onClick={() => actions.tidy()}><Icon name="align" /></button>
+      </div>
+      <div className="btop__play"><PlayControls /></div>
+    </div>
+  );
+}
+
+function Page({ inner }: { inner?: Inner }) {
   const store = useStore(), narrow = useMedia('(max-width: 899px)');
   const problems = useBuilder((s) => s.result.problems.filter((p) => p.level === 'error').length);
   const [tab, setTab] = useState<Tab>('canvas');
-  const [hidden, setHidden] = useState(() => { try { return browserStorage()?.getItem(PALETTE_KEY) === 'hidden'; } catch { return false; } });
+  // Inside another page the list starts open, and closing it there is not kept.
+  const [hidden, setHidden] = useState(() => { if (inner) return false; try { return browserStorage()?.getItem(PALETTE_KEY) === 'hidden'; } catch { return false; } });
   const tabs = useRef<HTMLDivElement>(null);
   const showPalette = (show: boolean) => {
     setHidden(!show);
+    if (inner) return;
     try { browserStorage()?.setItem(PALETTE_KEY, show ? 'shown' : 'hidden'); } catch { /* only for this visit */ }
   };
   // A new block, or a problem's block: show the canvas.
@@ -77,9 +102,11 @@ function Page() {
   }, [store]);
 
   // A link can open the page with shared blocks (#flow=...) or with the repo dialog (#start=repo).
-  useEffect(() => openSharedFlow(store), [store]);
+  const own = !inner;
+  useEffect(() => (own ? openSharedFlow(store) : undefined), [store, own]);
   const [repo, setRepo] = useState(false);
   useEffect(() => {
+    if (!own) return;
     const read = (): void => {
       if (location.hash !== '#start=repo') return;
       history.replaceState(history.state, '', location.pathname + location.search);
@@ -88,12 +115,17 @@ function Page() {
     read();
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
-  }, []);
+  }, [own]);
+  const Row = inner ? 'div' : 'main';
 
   return (
-    <div className="bld" data-builder="" data-tab={tab}>
-      <a className="skip-link" href="#main">Skip to content</a>
-      <TopBar onRepo={() => setRepo(true)} narrow={narrow} />
+    <div className={inner ? 'bld bld--inner' : 'bld'} data-builder="" data-tab={tab}>
+      {inner ? <InnerBar /> : (
+        <>
+          <a className="skip-link" href="#main">Skip to content</a>
+          <TopBar onRepo={() => setRepo(true)} narrow={narrow} />
+        </>
+      )}
       {narrow ? (
         <div className="btabs">
           <div className="btabs__list" role="tablist" aria-label="Parts of the builder" ref={tabs}
@@ -111,15 +143,15 @@ function Page() {
               </button>
             ))}
           </div>
-          <UndoButtons />
+          {inner ? null : <UndoButtons />}
         </div>
       ) : null}
-      <main className="bld__row" id="main" tabIndex={-1}>
-        <h1 className="sr-only">Workflow builder</h1>
+      <Row className="bld__row" id={inner ? undefined : 'main'} tabIndex={inner ? undefined : -1}>
+        {inner ? null : <h1 className="sr-only">Workflow builder</h1>}
         <div className="bld__part bld__part--blocks" id="bpart-blocks" role={narrow ? 'tabpanel' : undefined} aria-labelledby={narrow ? 'btab-blocks' : undefined}>
           {hidden && !narrow ? (
             <button className="bbtn bbtn--icon bpal__open" type="button" aria-label="Show the blocks list" title="Show the blocks list" onClick={() => showPalette(true)}><Icon name="right" /></button>
-          ) : <Palette peeks={!narrow} onCollapse={narrow ? null : () => showPalette(false)} />}
+          ) : <Palette peeks={!narrow} only={inner?.only} onCollapse={narrow ? null : () => showPalette(false)} />}
         </div>
         <div className="bld__part bld__part--canvas" id="bpart-canvas" role={narrow ? 'tabpanel' : undefined} aria-labelledby={narrow ? 'btab-canvas' : undefined}>
           <section className="bld__stage" aria-label="Canvas">
@@ -130,10 +162,10 @@ function Page() {
           <div className="bld__foot"><ProblemsBar /><ZoomBar /></div>
         </div>
         <div className="bld__part bld__part--yaml" id="bpart-yaml" role={narrow ? 'tabpanel' : undefined} aria-labelledby={narrow ? 'btab-yaml' : undefined}>
-          <YamlPanel />
+          <YamlPanel beside={inner?.beside} show={inner?.file} />
         </div>
-      </main>
-      <PinLoader />
+      </Row>
+      {inner ? null : <PinLoader />}
       <AskBar />
       <Toast />
       {repo ? <RepoStart onClose={() => setRepo(false)} /> : null}

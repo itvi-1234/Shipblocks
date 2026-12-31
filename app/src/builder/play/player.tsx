@@ -130,7 +130,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setEvent(id) { setPicked(id); if (play) stop(); },
     toggleFail() { setFailTests(!failTests); if (play) stop(); },
     start() {
-      const id = ++runs, frames = playFrames(graph, result, { b: builder, event, failTests: fail }).map((f) => ({ ...f, run: id }));
+      const id = ++runs, frames = playFrames(graph, result, { b: builder, event, failTests: fail }).map((f) => ({ ...f, run: id, event, fail }));
       const one = frames[0];
       if (!one) return;
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

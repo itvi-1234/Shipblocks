@@ -14,19 +14,20 @@ const SIZE_KEY = 'flowshelf-builder-yaml';
 const MIN_W = 280, MAX_W = 900, STEP = 24;
 
 // At most a bit over half of the window, and 400px stay for the canvas beside the blocks list (216px).
+// beside: the width of what is next to the builder.
 const REST_W = 616;
-function maxWidth(): number { return Math.max(MIN_W, Math.min(MAX_W, Math.round(window.innerWidth * 0.55), window.innerWidth - REST_W)); }
+function maxWidth(beside: number): number { return Math.max(MIN_W, Math.min(MAX_W, Math.round(window.innerWidth * 0.55), window.innerWidth - REST_W - beside)); }
 // Wider on a wide window, so most lines fit.
 function startWidth(): number { return Math.max(420, Math.min(680, Math.round(window.innerWidth * 0.36))); }
-function fitWidth(w: number): number { return Math.round(Math.min(maxWidth(), Math.max(MIN_W, w))); }
+function fitWidth(w: number, beside: number): number { return Math.round(Math.min(maxWidth(beside), Math.max(MIN_W, w))); }
 
 interface Size { w: number; open: boolean }
-function readSize(): Size | null {
+function readSize(beside: number): Size | null {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(SIZE_KEY) ?? 'null');
     if (!v || typeof v !== 'object') return null;
     const w = 'w' in v && typeof v.w === 'number' && Number.isFinite(v.w) ? v.w : startWidth();
-    return { w: fitWidth(w), open: !('open' in v) || v.open !== false };
+    return { w: fitWidth(w, beside), open: !('open' in v) || v.open !== false };
   } catch { return null; }
 }
 function saveSize(s: Size): void {
@@ -39,7 +40,8 @@ const pickMarks = (s: BuilderState): Span[] | undefined => s.play && !s.play.don
 const pickSel = (s: BuilderState): string => s.sel && 'node' in s.sel ? s.sel.node : '';
 const tabId = (path: string): string => 'yaml-tab-' + path.replace(/[^A-Za-z0-9_-]/g, '-');
 
-export function YamlPanel() {
+// show: another page opens and closes the panel, and its size is not kept.
+export function YamlPanel({ beside = 0, show }: { beside?: number; show?: boolean }) {
   const actions = useActions(), { ask, dialog } = useBeforeCopy();
   const result = useBuilder((s) => s.result), chosen = useBuilder((s) => s.file), sel = useBuilder(pickSel);
   const files = result.files;
@@ -52,18 +54,20 @@ export function YamlPanel() {
   const [free, setFree] = useState(0);
   const following = !!marks && free !== run;
 
-  const [size, setSize] = useState<Size>(() => ({ w: startWidth(), open: true }));
+  const [size, setSize] = useState<Size>(() => ({ w: startWidth(), open: show ?? true }));
   const [dragging, setDragging] = useState(false);
   const [limit, setLimit] = useState(MAX_W);
   useEffect(() => {
-    const s = readSize();
+    const s = show === undefined ? readSize(beside) : null;
     if (s) setSize(s);
-    const fit = (): void => { setLimit(maxWidth()); setSize((now) => { const w = fitWidth(now.w); return w === now.w ? now : { ...now, w }; }); };
+    const fit = (): void => { setLimit(maxWidth(beside)); setSize((now) => { const w = fitWidth(now.w, beside); return w === now.w ? now : { ...now, w }; }); };
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, []);
-  const change = (next: Size): void => { setSize(next); saveSize(next); };
+  }, [beside]);
+  useEffect(() => { if (show !== undefined) setSize((now) => ({ ...now, open: show })); }, [show]);
+  const keep = (s: Size): void => { if (show === undefined) saveSize(s); };
+  const change = (next: Size): void => { setSize(next); keep(next); };
 
   // Selecting a block opens the file that holds its lines, once: another tab can still be chosen.
   const home = spans?.find((x) => x.file === file?.path)?.file ?? spans?.[0]?.file ?? '';
@@ -91,12 +95,12 @@ export function YamlPanel() {
     bar.focus({ preventScroll: true });
     bar.setPointerCapture(e.pointerId);
     setDragging(true);
-    const move = (ev: globalThis.PointerEvent): void => { now = { open: true, w: fitWidth(w + x - ev.clientX) }; setSize(now); };
+    const move = (ev: globalThis.PointerEvent): void => { now = { open: true, w: fitWidth(w + x - ev.clientX, beside) }; setSize(now); };
     const end = (): void => {
       bar.removeEventListener('pointermove', move);
       bar.removeEventListener('lostpointercapture', end);
       setDragging(false);
-      saveSize(now);
+      keep(now);
     };
     bar.addEventListener('pointermove', move);
     bar.addEventListener('lostpointercapture', end);
@@ -105,7 +109,7 @@ export function YamlPanel() {
     const w = e.key === 'ArrowLeft' ? size.w + STEP : e.key === 'ArrowRight' ? size.w - STEP : e.key === 'Home' ? MIN_W : e.key === 'End' ? MAX_W : 0;
     if (!w) return;
     e.preventDefault();
-    change({ ...size, w: fitWidth(w) });
+    change({ ...size, w: fitWidth(w, beside) });
   };
 
   const download = (f: OutFile): void => {
@@ -123,7 +127,7 @@ export function YamlPanel() {
     <section className={'y-panel' + (size.open ? '' : ' is-closed') + (dragging ? ' is-dragging' : '')} style={{ '--y-w': size.w + 'px' } as CSSProperties} aria-label="Files" data-yaml>
       <div className="y-grip" role="separator" aria-orientation="vertical" aria-label="Width of the files panel" tabIndex={0}
         aria-valuemin={MIN_W} aria-valuemax={limit} aria-valuenow={size.w}
-        onPointerDown={grab} onKeyDown={onBarKey} onDoubleClick={() => change({ ...size, w: fitWidth(startWidth()) })} />
+        onPointerDown={grab} onKeyDown={onBarKey} onDoubleClick={() => change({ ...size, w: fitWidth(startWidth(), beside) })} />
       <div className="y-bar">
         <button type="button" className="s-icon s-icon--plain y-fold" aria-expanded={size.open} aria-label={size.open ? 'Hide the files' : 'Show the files'} title={size.open ? 'Hide' : 'Show the files'}
           onClick={() => change({ ...size, open: !size.open })}><Glyph name={size.open ? 'right' : 'left'} /></button>
