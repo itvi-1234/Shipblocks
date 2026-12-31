@@ -12,7 +12,7 @@ import { Glyph } from './Fields.tsx';
 import { EditNote, FileEditor, useEditChecks } from './FileEditor.tsx';
 import type { Jump } from './FileEditor.tsx';
 import { onlyStart } from './store.ts';
-import { useActions, useBuilder, useFiles } from './useBuilder.ts';
+import { useActions, useBuilder, useFiles, useStore } from './useBuilder.ts';
 
 const SIZE_KEY = 'flowshelf-builder-yaml';
 const NONE: OutFile[] = [];
@@ -64,6 +64,7 @@ export function YamlPanel({ beside = 0, show }: { beside?: number; show?: boolea
   // The file that is open as text to change.
   const [editing, setEditing] = useState(''), [jump, setJump] = useState<Jump>({ line: 1, n: 0 }), editBtn = useRef<HTMLButtonElement>(null);
   const isEditing = canEdit && !!file && editing === editKey(file);
+  const store = useStore();
   useEditChecks(files);
   const edit = (line: number, pick = false): void => { if (file) { setJump({ line, n: jump.n + 1, pick }); setEditing(editKey(file)); } };
   const done = (): void => { setEditing(''); editBtn.current?.focus(); };
@@ -80,6 +81,12 @@ export function YamlPanel({ beside = 0, show }: { beside?: number; show?: boolea
     return () => window.removeEventListener('resize', fit);
   }, [beside]);
   useEffect(() => { if (show !== undefined) setSize((now) => ({ ...now, open: show })); }, [show]);
+  // A file to paste: open the panel and put the caret in the empty text.
+  useEffect(() => (canEdit ? store.listen((e) => {
+    if (e.kind !== 'paste') return;
+    setSize((now) => ({ ...now, open: true }));
+    setJump((j) => ({ line: 1, n: j.n + 1 }));
+  }) : undefined), [store, canEdit]);
   const keep = (s: Size): void => { if (show === undefined) saveSize(s); };
   const change = (next: Size): void => { setSize(next); keep(next); };
 

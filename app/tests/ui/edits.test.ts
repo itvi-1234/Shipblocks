@@ -130,7 +130,7 @@ test('a token typed into a helper file is found; its own text gives nothing', as
 
 test('a file can be pasted when the blocks make none', () => {
   const { s, storage, files, main } = open('');
-  s.actions.clear();
+  s.newFlow();
   s.actions.editFile('main', 'name: Mine\n');
   assert.equal(main().text, 'name: Mine\n');
   assert.equal(open('', storage).main().text, 'name: Mine\n');
@@ -138,4 +138,44 @@ test('a file can be pasted when the blocks make none', () => {
   assert.deepEqual(s.getState().edits, {});
   // Also with blocks that make no file at all.
   s.actions.removeNode(s.getState().graph.nodes[0]!.id);
+});
+
+test('a new workflow keeps the old one, and each opens as it was left', () => {
+  const { s, storage, main } = open(), first = main().text;
+  s.actions.editFile('main', first + '# one\n');
+  s.newFlow();
+  assert.deepEqual(s.getState().graph.nodes.map((n) => n.type), ['start']);
+  assert.equal(s.getState().canUndo, false);
+  assert.deepEqual(s.flows().map((f) => f.name), ['New workflow', 'Publish to npm']);
+  s.actions.editFile('main', 'name: "Two" # mine\n');
+  s.openFlow(s.flows()[1]!.id);
+  assert.equal(main().text, first + '# one\n');
+  assert.equal(s.getState().canUndo, false, 'undo does not go into the other workflow');
+  assert.deepEqual(s.flows().map((f) => f.name), ['Publish to npm', 'Two']);
+  // After a reload the open one is still known, so it is not kept twice.
+  const again = open('', storage);
+  assert.deepEqual(again.s.flows(), s.flows());
+  again.s.openFlow(again.s.flows()[1]!.id);
+  assert.equal(again.main().text, 'name: "Two" # mine\n');
+  assert.equal(again.s.flows().length, 2);
+  again.s.deleteFlow(again.s.flows()[1]!.id);
+  assert.deepEqual(again.s.flows().map((f) => f.name), ['Two']);
+});
+
+test('an empty page is not kept, and equal names get a number', () => {
+  const { s } = open();
+  s.newFlow(); s.newFlow();
+  assert.equal(s.flows().length, 2);
+  s.actions.loadTemplate('testNpm');
+  s.newFlow();
+  assert.deepEqual(s.flows().map((f) => f.name), ['New workflow', 'Publish to npm', 'Publish to npm (2)']);
+});
+
+test('without room in the browser the open workflow stays', () => {
+  const store = memory();
+  const { s } = open('testNpm', { ...store, setItem: (k, v) => { if (k !== STORE_KEY) throw new Error('full'); store.setItem(k, v); } });
+  const { graph } = s.getState();
+  s.newFlow();
+  assert.equal(s.getState().graph, graph);
+  assert.match(s.getState().toast!.text, /could not save/);
 });

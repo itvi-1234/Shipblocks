@@ -82,7 +82,7 @@ function Page({ inner }: { inner?: Inner }) {
     try { browserStorage()?.setItem(PALETTE_KEY, show ? 'shown' : 'hidden'); } catch { /* only for this visit */ }
   };
   // A new block, or a problem's block: show the canvas.
-  useEffect(() => store.listen((e) => { if (e.kind === 'focus' && e.show) setTab('canvas'); }), [store]);
+  useEffect(() => store.listen((e) => { if (e.kind === 'paste') setTab('yaml'); else if (e.kind === 'focus' && e.show) setTab('canvas'); }), [store]);
 
   // A preview run shows on the blocks: on a narrow screen, open the canvas when Play is pressed.
   const run = useBuilder((s) => s.play?.run ?? 0);

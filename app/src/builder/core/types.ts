@@ -196,6 +196,6 @@ export interface Template {
   chain?: boolean;
   edges?: Array<[number, number]>;
 }
-// A part of the Templates menu. name: what the menu calls the template there. icon: only when the
+// A part of the Workflows menu. name: what the menu calls the template there. icon: only when the
 // names of the group are short.
 export interface TemplateGroup { title: string; items: Array<{ key: string; name: string; icon?: string }> }

@@ -5,6 +5,8 @@ import { withoutPins } from '../core/more-blocks.ts';
 import type { BuilderActions, BuilderState, BuilderStore, Selection, View } from './contract.ts';
 import { editKey, MAX_EDIT, OWN_FILE, readEdits, rebase } from './edits.ts';
 import type { Edits } from './edits.ts';
+import { flowName, FLOWS_KEY, numbered, readFlows } from './flows.ts';
+import type { Flow, FlowInfo } from './flows.ts';
 
 // The keys in the browser's storage keep the first name of the site, so saved blocks are not lost.
 export const STORE_KEY = 'flowshelf-builder-v1';
@@ -26,7 +28,8 @@ export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 // say: read a text out. focus: put the keyboard focus on a block (null: on the canvas).
 // show is true when the block must also be seen, for example after a click on a problem.
-export type StoreEvent = { kind: 'say'; text: string } | { kind: 'focus'; id: string | null; show: boolean };
+// paste: show the place where a file can be pasted.
+export type StoreEvent = { kind: 'paste' } | { kind: 'say'; text: string } | { kind: 'focus'; id: string | null; show: boolean };
 
 // The size of the canvas on screen. cover and low: how much of its right side and of its bottom the
 // open settings card covers.
@@ -37,6 +40,12 @@ export interface AppStore extends BuilderStore {
   listen(fn: (e: StoreEvent) => void): () => void;
   // Why a block of this type cannot be added (after block `after`, if given). '' when it can.
   addWhy(type: string, after?: string | null): string;
+  // The user's workflows, the open one first.
+  flows(): FlowInfo[];
+  // Keeps the open workflow and starts an empty one, or opens another. paste: the user has a file.
+  newFlow(paste?: boolean): void;
+  openFlow(id: string): void;
+  deleteFlow(id: string): void;
 }
 
 export function snap(v: number): number { return Math.round(v / GRID) * GRID; }
@@ -80,9 +89,12 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
   const past: Step[] = [], future: Step[] = [];
   let last = { key: '', at: 0 }, shift = { x: 0, y: 0 };
 
+  // The id of the open workflow among the kept ones. '' until it is kept for the first time.
+  let flowId = '';
+
   // ---------- saving ----------
   function pack(graph: Graph, edits: Edits): Record<string, unknown> {
-    return { layout: LAYOUT, nodes: graph.nodes, edges: graph.edges, ...(Object.keys(edits).length ? { edits } : {}) };
+    return { layout: LAYOUT, nodes: graph.nodes, edges: graph.edges, ...(Object.keys(edits).length ? { edits } : {}), ...(flowId ? { flow: flowId } : {}) };
   }
   function save(graph: Graph, edits: Edits): boolean {
     if (!storage) return false;
@@ -142,7 +154,7 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
     if (raw) {
       try {
         ({ graph, lost } = read(raw));
-        if (graph) { result = B.compile(graph); edits = readEdits((JSON.parse(raw) as { edits?: unknown }).edits); }
+        if (graph) { const data = JSON.parse(raw) as { edits?: unknown; flow?: unknown }; result = B.compile(graph); edits = readEdits(data.edits); if (typeof data.flow === 'string') flowId = data.flow; }
       } catch { graph = null; lost = true; }
     }
     let text = '', kept = true;
@@ -495,6 +507,38 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
     return { nodes: g.nodes.map((n) => ({ ...n, id: ids.get(n.id)! })), edges: g.edges.map((e) => ({ from: ids.get(e.from)!, to: ids.get(e.to)! })) };
   }
 
+  // ---------- the workflows of the user ----------
+  // Read each time: another tab may have changed them.
+  function kept(): Flow[] { try { return readFlows(storage ? storage.getItem(FLOWS_KEY) : null); } catch { return []; } }
+  function keep(list: Flow[]): boolean {
+    if (!storage) return false;
+    try { storage.setItem(FLOWS_KEY, JSON.stringify(list)); return true; } catch { return false; }
+  }
+  // Puts the open workflow among the kept ones. false: the browser could not save it.
+  function stash(): boolean {
+    const { graph, edits } = state, list = kept();
+    const empty = !Object.keys(edits).length && onlyStart(graph);
+    if (empty) return !flowId || !list.some((f) => f.id === flowId) || keep(list.filter((f) => f.id !== flowId));
+    flowId ||= freeId(list);
+    const now: Flow = { id: flowId, name: flowName(graph, edits), blocks: graph.nodes.length, data: pack(graph, edits) };
+    return keep(list.some((f) => f.id === flowId) ? list.map((f) => (f.id === flowId ? now : f)) : [...list, now]);
+  }
+  function freeId(list: Flow[]): string {
+    const at = Date.now().toString(36);
+    let n = 0;
+    while (list.some((f) => f.id === at + '-' + n)) n++;
+    return at + '-' + n;
+  }
+  // Undo stays inside one workflow.
+  function swap(graph: Graph, edits: Edits, id: string): void {
+    flowId = id;
+    past.length = future.length = 0;
+    last = { key: '', at: 0 };
+    auto = whole(graph);
+    apply(graph, { edits, checks: {}, sel: null, view: auto, file: '', ask: null });
+  }
+  const NOT_KEPT = 'This browser could not save the open workflow, so it stays open.';
+
   function inside(g: Graph): [Graph, Partial<BuilderState>] {
     const { graph, view } = keepInside(g, state.view);
     return [graph, view === state.view ? {} : { view }];
@@ -504,6 +548,23 @@ export function createStore(B: Builder, storage: StorageLike | null): AppStore {
     getState: () => state,
     subscribe(fn) { subs.add(fn); return () => { subs.delete(fn); }; },
     actions, addWhy,
+    flows() {
+      return numbered([{ id: flowId, name: flowName(state.graph, state.edits), blocks: state.graph.nodes.length }, ...kept().filter((f) => f.id !== flowId).reverse()]);
+    },
+    newFlow(paste = false) {
+      if (!stash()) { toast(NOT_KEPT); return; }
+      swap({ nodes: [{ id: newId(), type: 'start', x: 40, y: 40, props: { workflowName: 'New workflow', fileName: 'workflow.yml' } }], edges: [] }, {}, '');
+      if (paste) tell({ kind: 'paste' });
+      say('A new empty workflow. The old one is in the Workflows menu.');
+    },
+    openFlow(id) {
+      const f = kept().find((x) => x.id === id), graph = f && read(JSON.stringify(f.data)).graph;
+      if (!graph) { toast('This workflow could not be read.'); return; }
+      if (!stash()) { toast(NOT_KEPT); return; }
+      swap(renew(graph), readEdits(f.data.edits), id);
+      say('Opened ' + f.name + '.');
+    },
+    deleteFlow(id) { if (id !== flowId) keep(kept().filter((f) => f.id !== id)); },
     setSize(next) {
       const isFirst = !size.w && next.w > 0, resized = next.w !== size.w || next.h !== size.h;
       size = next;

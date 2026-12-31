@@ -8,7 +8,7 @@ await builderTest('registries', async (p, ok) => {
   const icons = await p.eval(`[...document.querySelectorAll('.bpal__item[data-type$="Publish"] path')].map((e) => e.getAttribute('d'))`);
   ok(icons.length === 5 && new Set(icons).size === 5, 'each publish block has its own icon');
   for (const [key, title, setup] of ALL) {
-    await p.press('Templates');
+    await p.press('Workflows');
     await p.clickSel(`[data-template="${key}"]`); await sleep(150);
     await p.press('Load'); await sleep(300);
     const id = await p.eval(`[...document.querySelectorAll('.bnode')].at(-1).dataset.id`);
